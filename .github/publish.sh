@@ -3,8 +3,13 @@
 # phone and PC, light and Whisper. The phone and PC builds run at the same time, so this retries.
 #   main          → the real release, tag vX.Y.Z (marked Latest); its test build is removed
 #   a ...-dev branch → a TEST build first, tag vX.Y.Z-test (a pre-release, never marked Latest)
-# Usage: bash .github/publish.sh FILE...
+# Usage: bash .github/publish.sh EDITION FILE...   (EDITION: android, android-whisper, windows or windows-whisper)
+# With the files goes build-EDITION.json (version, commit, file): the apps' updaters read it to find a newer build of their edition.
+ED="$1"; shift
 V="$(bash .github/version.sh)" || exit 1
+case "$ED" in android|android-whisper|windows|windows-whisper) ;; *) echo "::error::publish.sh: unknown edition '$ED'"; exit 1 ;; esac
+printf '{"edition":"%s","version":"%s","commit":"%s","file":"%s"}\n' "$ED" "$V" "$GITHUB_SHA" "$(basename "$1")" > "build-$ED.json"
+set -- "$@" "build-$ED.json"
 if [ "$GITHUB_REF" = "refs/heads/main" ]; then
   T="$V"; TITLE="Lecture Cam Plus Ultra $V"; FLAGS="--latest"
   bash .github/release-notes.sh "$V" > notes.md

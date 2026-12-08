@@ -752,6 +752,18 @@
                     </LinearLayout>
                 </LinearLayout>
                 <LinearLayout style="@style/Card">
+                    <TextView style="@style/H2" android:text="Updates" />
+                    <TextView android:id="@+id/updVer" style="@style/Note" />
+                    <CheckBox android:id="@+id/cbUpdAuto" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp" android:checked="true" android:text="Check for updates when the app opens (twice a day at most)" />
+                    <CheckBox android:id="@+id/cbUpdTest" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Also offer test builds, to try changes before they're released" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
+                        <Button android:id="@+id/btnUpdCheck" style="@style/Btn" android:text="Check for updates" />
+                        <Button android:id="@+id/btnUpdGo" style="@style/BtnRed" android:layout_marginEnd="0dp" android:text="Update now" android:visibility="gone" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/updMsg" style="@style/Note" android:layout_marginTop="8dp" />
+                    <TextView style="@style/Note" android:tag="tip" android:text="Updates come from the project's GitHub releases and keep your settings. The first time, Android asks you to allow installing updates from this app. Only this check goes online, and only GitHub is contacted." />
+                </LinearLayout>
+                <LinearLayout style="@style/Card">
                     <TextView style="@style/H2" android:text="About" />
                     <TextView android:id="@+id/aboutText" style="@style/Note" android:text="Lecture Cam Plus Ultra records, compresses, edits and transcribes lectures, entirely on this device. Built by Claude, Anthropic's AI. This is a test version: please report any problems." />
                 </LinearLayout>

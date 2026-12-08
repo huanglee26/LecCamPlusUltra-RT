@@ -34,6 +34,8 @@ There's a Windows app and an Android app, and each comes in two flavours: a ligh
 
 Each version has one release (marked **Latest** for the newest) with all four files under **Assets**. The phone and PC apps share the version number.
 
+From v1.9.3 on, the apps update themselves: **Settings › Updates** checks for a newer build of the same edition when the app opens (twice a day at most), or when you tap **Check for updates**. **Update now** downloads it and installs it, and your settings stay. On a phone, Android asks once to allow installing updates from the app, then asks you to confirm each update. On a PC, the app swaps in the new version and restarts. If the app sits in a folder it can't change (such as Program Files), get the update from the Releases page instead. Tick *Also offer test builds* to try changes before they're released. The check only contacts GitHub, and you can turn it off.
+
 On a phone, open the release page and tap the file. Since v1.7.0 the light and Whisper Android apps are separate apps, so you can have both installed.
 
 Everything runs on your device and nothing gets uploaded. The apps only go online when you ask them to download something: a Whisper pack, the study notes model, or the translation languages (about 30 MB each on the phone, or one 660 MB pack on the PC). Old versions stay on the Releases page if you ever need to go back.

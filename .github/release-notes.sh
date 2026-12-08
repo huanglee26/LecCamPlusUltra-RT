@@ -13,6 +13,7 @@ cat <<NOTES
 - **Phone:** open this page on the phone and tap the .apk. The light and Whisper apps are separate apps, so you can have both; each updates over its own older version and keeps your settings.
 - **PC with Whisper:** unzip it anywhere and keep the \`whisper\` and \`ai\` folders next to LectureCamPlus.exe.
 - \`LectureCamPlusUltra-$V-windows.zip\` is the light Windows app in a zip, for PCs that block downloaded .exe files.
+- **Already have v1.9.3 or newer?** The app updates itself: Settings › Updates. (The small \`build-….json\` files are for that.)
 
 NOTES
 awk -v v="## $V " 'index($0,v)==1{f=1;print;next} /^## /{if(f)exit} f' CHANGELOG.md

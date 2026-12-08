@@ -12,6 +12,12 @@ android {
         targetSdk 34
         versionCode 47
         versionName '1.9.3'
+        // the commit this build was made from (GitHub sets GITHUB_SHA), so the updater knows exactly which build this is
+        buildConfigField 'String', 'COMMIT', "\"${System.getenv('GITHUB_SHA') ?: 'dev'}\""
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     signingConfigs {

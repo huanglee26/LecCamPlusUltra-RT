@@ -61,7 +61,7 @@ jobs:
         run: |
           V="$(bash .github/version.sh)"
           cp LecCamPlusUltra/LecCamPlusUltra.apk "LecCamPlusUltra-$V.apk"
-          bash .github/publish.sh "LecCamPlusUltra-$V.apk"
+          bash .github/publish.sh android "LecCamPlusUltra-$V.apk"
 
   # "LCPUltra + Whisper model" for phones: the same app plus Whisper (Filipino, Taglish and more) and model packs.
   whisper:
@@ -162,4 +162,4 @@ jobs:
         run: |
           V="$(bash .github/version.sh)"
           cp LecCamPlusUltra/app/build/outputs/apk/whisper/release/app-whisper-release.apk "LecCamPlusUltra-Whisper-$V.apk"
-          bash .github/publish.sh "LecCamPlusUltra-Whisper-$V.apk"
+          bash .github/publish.sh android-whisper "LecCamPlusUltra-Whisper-$V.apk"

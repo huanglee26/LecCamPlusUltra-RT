@@ -45,4 +45,4 @@ jobs:
           V="$(bash .github/version.sh)"
           cp LectureCamPlus.exe "LectureCamPlusUltra-$V-windows.exe"
           cp LectureCamPlus-windows.zip "LectureCamPlusUltra-$V-windows.zip"
-          bash .github/publish.sh "LectureCamPlusUltra-$V-windows.exe" "LectureCamPlusUltra-$V-windows.zip"
+          bash .github/publish.sh windows "LectureCamPlusUltra-$V-windows.exe" "LectureCamPlusUltra-$V-windows.zip"

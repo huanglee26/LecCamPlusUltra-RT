@@ -30,6 +30,15 @@
   <ItemGroup>
     <Reference Include="System.Speech" />
     <Reference Include="System.Net.Http" />
+    <!-- updates: unpacking the Whisper download, and reading GitHub's answers -->
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <Reference Include="System.Web.Extensions" />
+  </ItemGroup>
+
+  <!-- the commit a build was made from (GitHub sets GITHUB_SHA), so the updater knows exactly which build this is -->
+  <ItemGroup>
+    <AssemblyMetadata Include="Commit" Value="$(GITHUB_SHA)" />
   </ItemGroup>
 
   <!-- Everything goes inside the single .exe: the app page and the WebView2 libraries -->

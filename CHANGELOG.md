@@ -7,6 +7,8 @@ Each app's version number goes up only when that app changes.
 
 | App | Type | Change |
 |---|---|---|
+| Both | Added | **Updates inside the app**, for all four builds: Settings › Updates shows your version and checks GitHub for a newer build of the same edition (light or Whisper), when the app opens (twice a day at most) or when you tap Check for updates. **Update now** downloads it and installs it, keeping your settings. On the phone, Android asks you to allow installing updates from the app the first time, then to confirm; the PC app puts the new version in place and restarts. Tick *Also offer test builds* to get test builds too. This works from v1.9.3 on, so v1.9.3 itself is installed by hand |
+| Both | Changed | The light phone app now has internet access, only for the update check and download (it contacts GitHub, nothing else). Untick *Check for updates when the app opens* to keep it from going online by itself |
 | Both | Changed | **Tools clear themselves for the next one.** After you add something to the Queue in Edit videos (Cut and Stitch) or Sound & subtitles, the chosen files, cuts, crop, blur, title card, sound, subtitles, start time and shift are cleared. Edit videos has **Bring the last edit back** in case you wanted a change. Settings you keep, such as quality, stay |
 | Both | Added | **↺ Start over** at the top of every tool clears its files and one-off choices (and playback speed in Compress) in one tap |
 | Both | Changed | Files chosen with a tool's own button go straight to the Queue, since the settings are right above it. The "ready to compress" box now only shows for files sent from the Library or another app, and it goes away if you open a different tool |

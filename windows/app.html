@@ -953,6 +953,16 @@ input[type=color]{min-height:44px;width:100%;border:1px solid var(--line);border
     <p class="folder" style="margin-top:0"><input type="text" id="nameTpl" placeholder="Default name" spellcheck="false" aria-label="File name pattern" style="min-width:280px"> <span class="hint" id="nameTplEx"></span></p>
     <p class="hint">Leave this empty to use the default names, such as “Week 3 class (compressed).mp4”. To use a pattern, combine these fields: <b>{name}</b> for the original name, <b>{what}</b> for the action, such as compressed or cut, <b>{date}</b> and <b>{time}</b>. Example: <b>{date} {name}</b> gives “2026-11-24 Week 3 class.mp4”.</p>
   </section>
+  <section class="card" aria-label="Updates" id="updCard" hidden>
+    <h2>Updates</h2>
+    <p class="hint" id="updVer" style="margin-top:0"></p>
+    <label class="check"><input type="checkbox" id="updAuto" checked> Check for updates when the app starts (twice a day at most)</label>
+    <label class="check"><input type="checkbox" id="updTest"> Also offer test builds, to try changes before they're released</label>
+    <p class="folder"><button type="button" id="updCheck" class="ghost">Check for updates</button> <button type="button" id="updGo" class="primary" hidden>Update now</button> <button type="button" id="updStop" class="ghost" hidden>Stop</button> <button type="button" id="updPage" class="ghost">Releases page</button></p>
+    <p class="msg" id="updMsg" role="status"></p>
+    <details id="updNotesBox" hidden><summary>What's new</summary><div id="updNotes" class="hint" style="white-space:pre-wrap"></div></details>
+    <p class="hint tip">Updates come from the project's GitHub releases and keep your settings. The app downloads the new version, puts it in place and restarts. Only this check goes online, and only GitHub is contacted.</p>
+  </section>
   <section class="card" aria-label="Queue settings">
     <h2>Queue</h2>
     <p class="folder" style="margin-top:0"><label for="qPar">Jobs at the same time</label> <select id="qPar"><option value="1">1 at a time</option><option value="2">2 at a time</option><option value="3">3 at a time, for fast PCs</option></select></p>
@@ -5587,6 +5597,45 @@ const cmp=(()=>{
 })();
 
 showTab(store.get('lc-tab','record'));
+/* =====================================================================
+   UPDATES (Windows app): GitHub releases of this edition, installed by the host (Updater.cs)
+   ===================================================================== */
+const upd=(()=>{
+  let avail=null,manual=false;
+  const ver=()=>(document.querySelector('.top h1 .ver')||{}).textContent||'';
+  const card=$('updCard'),auto=$('updAuto'),test=$('updTest');
+  auto.checked=store.get('lc-updAuto',true);test.checked=store.get('lc-updTest',false);
+  auto.onchange=()=>store.set('lc-updAuto',auto.checked);
+  test.onchange=()=>{store.set('lc-updTest',test.checked);check(true)};
+  const busy=()=>Q.some(j=>j.state==='running'||j.state==='queued')||(typeof S!=='undefined'&&S);
+  /** the release's own part of the changelog, as plain lines */
+  const notes=t=>{const i=t.indexOf('\n## v');t=i>=0?t.slice(i+1):t;
+    return t.split('\n').filter(l=>!/^\|\s*-{3}|^\|\s*App\s*\|/.test(l)).map(l=>l.startsWith('|')?'• '+l.split('|').slice(1,-1).map(c=>c.trim()).filter(Boolean).join(' · '):l.replace(/^#+\s*/,'')).join('\n').replace(/\*\*/g,'').trim().slice(0,3000)};
+  function check(byHand){if(!host)return;manual=byHand;store.set('lc-updLast',Date.now());if(byHand)setMsg('updMsg','Checking…');hostSay('upd:check:'+(test.checked?1:0)+':'+ver())}
+  function install(){
+    if(!avail)return;
+    if(busy()){setMsg('updMsg','Finish or stop the recording and the jobs in the Queue first, then press Update now.','err');showTab('settings');return}
+    $('updGo').hidden=true;$('updStop').hidden=false;$('updCheck').disabled=true;setMsg('updMsg','Downloading the update… 0%');hostSay('upd:install')}
+  function msg(m){
+    if(m.startsWith('upd:info:')){const[ed,commit]=m.slice(9).split(':');card.hidden=false;
+      $('updVer').textContent=`${ver()} · ${ed==='windows-whisper'?'with the Whisper model':'light'} · build ${commit==='dev'?'(made on this computer)':commit.slice(0,7)}`}
+    else if(m==='upd:none'){avail=null;$('updGo').hidden=true;$('updNotesBox').hidden=true;if(manual)setMsg('updMsg','You have the newest version.','ok')}
+    else if(m.startsWith('upd:avail:')){let o;try{o=JSON.parse(m.slice(10))}catch(e){return}
+      avail=o;const what=`${o.version}${o.test?' (test build)':''}`,mb=Math.max(1,Math.round(o.size/1048576));
+      $('updGo').hidden=false;$('updNotes').textContent=notes(o.notes||'');$('updNotesBox').hidden=!o.notes;
+      setMsg('updMsg',`${what} is out (${mb} MB). The app restarts after updating; your settings stay.`,'ok');
+      if(!manual&&store.get('lc-updSkip','')===o.commit)return;
+      toast(`Update to ${what}?`,`${mb} MB · the app restarts after updating`,[['Update now',install],['What\'s new',()=>{showTab('settings');$('updNotesBox').open=true;card.scrollIntoView({block:'center'})}],['Skip this version',()=>store.set('lc-updSkip',o.commit)]],30000)}
+    else if(m.startsWith('upd:prog:'))setMsg('updMsg',`Downloading the update… ${m.slice(9)}%`)
+    else if(m==='upd:inst')setMsg('updMsg','Putting the new version in place…')
+    else if(m==='upd:restart'){$('updStop').hidden=true;setMsg('updMsg','Updated. Restarting…','ok')}
+    else if(m.startsWith('upd:err:')){$('updStop').hidden=true;$('updCheck').disabled=false;$('updGo').hidden=!avail;if(manual||avail)setMsg('updMsg',m.slice(8),'err')}
+  }
+  $('updCheck').onclick=()=>check(true);$('updGo').onclick=install;$('updStop').onclick=()=>hostSay('upd:cancel');$('updPage').onclick=()=>hostSay('upd:page');
+  if(host){host.addEventListener('message',e=>{const m=typeof e.data==='string'?e.data:'';if(m.startsWith('upd:'))msg(m)});hostSay('upd:hello');
+    if(auto.checked&&Date.now()-store.get('lc-updLast',0)>12*3600e3)setTimeout(()=>check(false),8000)}
+  return{check,install};
+})();
 window.__busy=()=>!!(S||QRUN.size||Q.some(j=>j.state==='queued'||j.where==='saving'||(j.state==='done'&&j.url&&!j.saved&&j.where!=='folder'))||items.some(i=>i.url&&!i.downloaded));
 window.addEventListener('beforeunload',e=>{if(window.__busy()){e.preventDefault();e.returnValue=''}});
 window.__ui={chk,txtv,fixes,testAi:(r,mk)=>{aiReady=r;aiTest=mk},Q,cut,au,txv,showTab,addCompress,lib,fileHandles,addJobs,setOutDir:d=>{outDir=d;renderDir()},hold:()=>{qHold=true}};

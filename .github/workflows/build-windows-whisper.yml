@@ -256,4 +256,4 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash .github/publish.sh "LCPUltra-Whisper-$V-windows.zip"
+        run: bash .github/publish.sh windows-whisper "LCPUltra-Whisper-$V-windows.zip"

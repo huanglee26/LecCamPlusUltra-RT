@@ -107,6 +107,7 @@ public class MainActivity extends Activity {
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private SharedPreferences prefs;
+    private Updater updater;
     private CutTab cutTab;
     private AudioTab audioTab;
     private ConvertTab convertTab;
@@ -263,6 +264,7 @@ public class MainActivity extends Activity {
         btnCancelAll.setOnClickListener(v -> startService(new Intent(this, CompressService.class).setAction(CompressService.ACTION_CANCEL_ALL)));
 
         cutTab = new CutTab(this, prefs);
+        updater = new Updater(this, prefs);   // Settings › Updates, and a check when the app opens
         audioTab = new AudioTab(this, prefs);
         findViewById(R.id.btnCutAdd).setOnClickListener(v -> pick(REQ_CUT_ADD, true, false));
         convertTab = new ConvertTab(this, prefs);
@@ -1554,6 +1556,7 @@ public class MainActivity extends Activity {
         ui.removeCallbacksAndMessages(null);
         if (cutTab != null) cutTab.destroy();
         if (audioTab != null) audioTab.destroy();
+        if (updater != null) updater.destroy();
         super.onDestroy();
     }
 }

@@ -38,6 +38,7 @@ namespace LectureCam
             MinimumSize = new Size(520, 520);
             BackColor = Color.FromArgb(18, 19, 20);
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+            CleanAfterUpdate();   // removes what an update moved aside (Updater.cs)
 
             dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LecCamPlusUltra");   // own data folder: never shares settings with the original Lecture Cam Plus Ultra
             web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(18, 19, 20) };
@@ -165,7 +166,8 @@ namespace LectureCam
             else if (msg.StartsWith("tr:")) OnTranslateMessage(msg);
             else if (msg.StartsWith("ocr:")) OnOcrMessage(msg);
             else if (msg.StartsWith("ai:")) OnAiMessage(msg);
-            else if (msg.StartsWith("loop:")) OnLoopMessage(msg);   // the computer's sound straight from Windows (Loopback.cs)
+            else if (msg.StartsWith("loop:")) OnLoopMessage(msg);
+            else if (msg.StartsWith("upd:")) OnUpdMessage(msg);   // updates (Updater.cs)   // the computer's sound straight from Windows (Loopback.cs)
             else if (msg.StartsWith("dl:") || msg.StartsWith("fs:") || msg.StartsWith("folder:") || msg.StartsWith("file:")) OnSaveMessage(msg);
             else if (msg == "hotkey:release")
             {
