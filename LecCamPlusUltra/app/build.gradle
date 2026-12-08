@@ -10,8 +10,8 @@ android {
         applicationId 'com.leccamplusultra.app'   // its own app: installs next to the original Lecture Cam +, never over it
         minSdk 29          // Android 10+: needed for recording phone audio
         targetSdk 34
-        versionCode 46
-        versionName '1.9.1'
+        versionCode 47
+        versionName '1.9.3'
     }
 
     signingConfigs {

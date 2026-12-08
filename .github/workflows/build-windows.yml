@@ -1,10 +1,8 @@
 name: Build Windows app
 
 on:
+  # Every push builds everything: each version's release holds all four builds (phone and PC, light and Whisper).
   push:
-    paths:
-      - 'windows/**'
-      - '.github/workflows/build-windows.yml'
   workflow_dispatch:
 
 permissions:
@@ -15,12 +13,9 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check the version label can be read (the releases are named from it)
+      - name: Check the version (the PC and phone versions must match; the release is named from it)
         shell: bash
-        run: |
-          V="$(sed -n 's/.*class="ver" title="Version">\([^<]*\)<.*/\1/p' windows/app.html | head -1)"
-          echo "Version label: $V"
-          [[ "$V" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Can't read the version from windows/app.html (<span class=\"ver\" title=\"Version\">vX.Y.Z</span>)"; exit 1; }
+        run: bash .github/version.sh   # prints the version, or stops the build if they differ
 
       - name: Build LectureCamPlus.exe
         run: dotnet build windows/LectureCam.csproj -c Release -o out
@@ -41,30 +36,13 @@ jobs:
             LectureCamPlus-windows.zip
           retention-days: 3   # releases keep every version; this copy is only for checking a build
 
-      - name: Publish to the "windows-latest" release
+      - name: Add to this version's release (one release holds every build of a version)
         if: github.ref == 'refs/heads/main'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete windows-latest --yes --cleanup-tag || true
-          gh release create windows-latest LectureCamPlus.exe LectureCamPlus-windows.zip \
-            --title "Lecture Cam Plus Ultra for Windows (latest build)" \
-            --notes "Download LectureCamPlus.exe and double-click it. Windows 10 or 11. Runs offline in its own window." \
-            --target ${{ github.sha }}
-
-      - name: Publish this version as its own release (e.g. v0.7), kept with the older ones
-        if: github.ref == 'refs/heads/main'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          V="$(sed -n 's/.*class="ver" title="Version">\([^<]*\)<.*/\1/p' windows/app.html | head -1)"
-          awk -v v="## $V " 'index($0,v)==1{f=1;print;next} /^## /{if(f)exit} f' CHANGELOG.md > notes.md || true
-          [ -s notes.md ] || echo "Lecture Cam Plus Ultra $V. See CHANGELOG.md." > notes.md
-          gh release view "$V" > /dev/null 2>&1 || gh release create "$V" --title "Lecture Cam Plus Ultra $V" --notes-file notes.md --target ${{ github.sha }} || true
-          gh release edit "$V" --notes-file notes.md || true   # keep the description in step with CHANGELOG.md
-          sleep 5
+          V="$(bash .github/version.sh)"
           cp LectureCamPlus.exe "LectureCamPlusUltra-$V-windows.exe"
           cp LectureCamPlus-windows.zip "LectureCamPlusUltra-$V-windows.zip"
-          gh release upload "$V" "LectureCamPlusUltra-$V-windows.exe" "LectureCamPlusUltra-$V-windows.zip" --clobber
+          bash .github/publish.sh "LectureCamPlusUltra-$V-windows.exe" "LectureCamPlusUltra-$V-windows.zip"

@@ -27,10 +27,12 @@ There's a Windows app and an Android app, and each comes in two flavours: a ligh
 
 | You want | Get this from Releases |
 |---|---|
-| Windows, light | the newest **v…** release, `LectureCamPlusUltra-v…-windows.exe` (or **windows-latest**) |
-| Windows with Whisper (about 190 MB) | **LCPUltra + Whisper model v…** |
-| Android, light (**LecCamPlusUltra Lite**, blue icon) | the newest **v…** release, `LecCamPlusUltra-v….apk` (or **latest**) |
-| Android with Whisper (about 200 MB, red icon) | **LCPUltra + Whisper model v…**, `LecCamPlusUltra-Whisper-v….apk` |
+| Windows, light | `LectureCamPlusUltra-v…-windows.exe` |
+| Windows with Whisper (about 170 MB) | `LCPUltra-Whisper-v…-windows.zip` |
+| Android, light (**LecCamPlusUltra Lite**, blue icon) | `LecCamPlusUltra-v….apk` |
+| Android with Whisper (about 200 MB, red icon) | `LecCamPlusUltra-Whisper-v….apk` |
+
+Each version has one release (marked **Latest** for the newest) with all four files under **Assets**. The phone and PC apps share the version number.
 
 On a phone, open the release page and tap the file. Since v1.7.0 the light and Whisper Android apps are separate apps, so you can have both installed.
 

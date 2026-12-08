@@ -1,10 +1,8 @@
 name: Build APK (LecCamPlusUltra)
 
 on:
+  # Every push builds everything: each version's release holds all four builds (phone and PC, light and Whisper).
   push:
-    paths:
-      - 'LecCamPlusUltra/**'
-      - '.github/workflows/build-apk.yml'
   workflow_dispatch:
 
 permissions:
@@ -19,6 +17,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check the version (the PC and phone versions must match; the release is named from it)
+        working-directory: .
+        run: bash .github/version.sh
 
       - uses: actions/setup-java@v4
         with:
@@ -51,28 +53,15 @@ jobs:
           path: LecCamPlusUltra/LecCamPlusUltra.apk
           retention-days: 3   # releases keep every version; this copy is only for checking a build
 
-      - name: Publish to the "latest" release (easy phone download)
-        if: github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release delete latest --yes --cleanup-tag || true
-          gh release create latest LecCamPlusUltra.apk --title "LecCamPlusUltra for Android (latest build)" --notes "Open this page on your phone and tap LecCamPlusUltra.apk to download and install. It installs as its own app, next to the original Lecture Cam +." --target ${{ github.sha }}
-
-      - name: Publish this version as its own release (e.g. v0.7), kept with the older ones
+      - name: Add to this version's release (one release holds every build of a version)
         if: github.ref == 'refs/heads/main'
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          V="v$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" LecCamPlusUltra/app/build.gradle | head -1)"
-          awk -v v="## $V " 'index($0,v)==1{f=1;print;next} /^## /{if(f)exit} f' CHANGELOG.md > notes.md || true
-          [ -s notes.md ] || echo "Lecture Cam Plus Ultra $V. See CHANGELOG.md." > notes.md
-          gh release view "$V" > /dev/null 2>&1 || gh release create "$V" --title "Lecture Cam Plus Ultra $V" --notes-file notes.md --target ${{ github.sha }} || true
-          gh release edit "$V" --notes-file notes.md || true   # keep the description in step with CHANGELOG.md
-          sleep 5
+          V="$(bash .github/version.sh)"
           cp LecCamPlusUltra/LecCamPlusUltra.apk "LecCamPlusUltra-$V.apk"
-          gh release upload "$V" "LecCamPlusUltra-$V.apk" --clobber
+          bash .github/publish.sh "LecCamPlusUltra-$V.apk"
 
   # "LCPUltra + Whisper model" for phones: the same app plus Whisper (Filipino, Taglish and more) and model packs.
   whisper:
@@ -165,17 +154,12 @@ jobs:
           ./gradlew assembleWhisperRelease --no-daemon --stacktrace
           ls -la app/build/outputs/apk/whisper/release/
 
-      - name: Publish to the "LCPUltra + Whisper model" release
+      - name: Add to this version's release (one release holds every build of a version)
         if: github.ref == 'refs/heads/main'
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          V="v$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" LecCamPlusUltra/app/build.gradle | head -1)"
-          T="$V-whisper"
-          bash .github/whisper-notes.sh "$V" > wnotes.md
-          gh release view "$T" > /dev/null 2>&1 || gh release create "$T" --title "LCPUltra + Whisper model $V" --notes-file wnotes.md --target ${{ github.sha }} || true
-          gh release edit "$T" --notes-file wnotes.md || true
-          sleep 5
+          V="$(bash .github/version.sh)"
           cp LecCamPlusUltra/app/build/outputs/apk/whisper/release/app-whisper-release.apk "LecCamPlusUltra-Whisper-$V.apk"
-          gh release upload "$T" "LecCamPlusUltra-Whisper-$V.apk" --clobber
+          bash .github/publish.sh "LecCamPlusUltra-Whisper-$V.apk"

@@ -4,12 +4,8 @@ name: Build Windows app + Whisper model (LCPUltra + Whisper model)
 # (about 190 MB), for offline transcripts in Filipino, Taglish and many other languages.
 
 on:
+  # Every push builds everything: each version's release holds all four builds (phone and PC, light and Whisper).
   push:
-    paths:
-      - 'windows/**'
-      - 'LecCamPlusUltra/whisper/**'
-      - 'LecCamPlusUltra/ai/**'
-      - '.github/workflows/build-windows-whisper.yml'
   workflow_dispatch:
 
 permissions:
@@ -25,12 +21,9 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check the version label can be read (the releases are named from it)
+      - name: Check the version (the PC and phone versions must match; the release is named from it)
         shell: bash
-        run: |
-          V="$(sed -n 's/.*class="ver" title="Version">\([^<]*\)<.*/\1/p' windows/app.html | head -1)"
-          echo "Version label: $V"
-          [[ "$V" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Can't read the version from windows/app.html (<span class=\"ver\" title=\"Version\">vX.Y.Z</span>)"; exit 1; }
+        run: bash .github/version.sh   # prints the version, or stops the build if they differ
 
       - name: Build LectureCamPlus.exe
         run: dotnet build windows/LectureCam.csproj -c Release -o out
@@ -258,15 +251,9 @@ jobs:
           cd pack && 7z a "../LCPUltra-Whisper-$V-windows.zip" . > /dev/null && cd ..
           ls -la "LCPUltra-Whisper-$V-windows.zip"
 
-      - name: Publish as its own release ("LCPUltra + Whisper model")
+      - name: Add to this version's release (one release holds every build of a version)
         if: github.ref == 'refs/heads/main'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          T="$V-whisper"
-          bash .github/whisper-notes.sh "$V" > wnotes.md
-          gh release view "$T" > /dev/null 2>&1 || gh release create "$T" --title "LCPUltra + Whisper model $V" --notes-file wnotes.md --target ${{ github.sha }} || true
-          gh release edit "$T" --notes-file wnotes.md || true   # keep the description in step with CHANGELOG.md
-          sleep 5
-          gh release upload "$T" "LCPUltra-Whisper-$V-windows.zip" --clobber
+        run: bash .github/publish.sh "LCPUltra-Whisper-$V-windows.zip"

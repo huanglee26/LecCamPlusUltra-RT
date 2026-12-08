@@ -15,7 +15,7 @@ Tabs:
 - **Queue**: everything runs one after another in the background; Compare shows the original and the result side by side.
 
 `app.html` is the app; `MainForm.cs` hosts it in a window; `.github/workflows/build-windows.yml`
-builds `LectureCamPlus.exe` and publishes it on the **windows-latest** release.
+builds `LectureCamPlus.exe` and adds it to that version's release (vX.Y.Z), next to the phone and Whisper builds.
 
 MP3 saving uses **lamejs** (LGPL-3.0, https://github.com/zhuker/lamejs), downloaded during the build
 and packed into the .exe unchanged. If it can't be downloaded, the app is built without MP3 saving.
