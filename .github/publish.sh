@@ -1,14 +1,27 @@
 #!/bin/bash
-# Adds files to this version's release. One release (tag vX.Y.Z) holds every build of that version:
+# Adds files to this version's release. One release holds every build of a version:
 # phone and PC, light and Whisper. The phone and PC builds run at the same time, so this retries.
+#   main          → the real release, tag vX.Y.Z (marked Latest); its test build is removed
+#   a ...-dev branch → a TEST build first, tag vX.Y.Z-test (a pre-release, never marked Latest)
 # Usage: bash .github/publish.sh FILE...
 V="$(bash .github/version.sh)" || exit 1
-bash .github/release-notes.sh "$V" > notes.md
+if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+  T="$V"; TITLE="Lecture Cam Plus Ultra $V"; FLAGS="--latest"
+  bash .github/release-notes.sh "$V" > notes.md
+else
+  T="$V-test"; TITLE="TEST build: Lecture Cam Plus Ultra $V (not final)"; FLAGS="--prerelease --latest=false"
+  { echo "> **Test build, not the final release.** It's for checking the changes before $V comes out, and it's replaced each time the ${GITHUB_REF#refs/heads/} branch changes. The phone apps install over your current ones, and the final $V installs over this."
+    echo; bash .github/release-notes.sh "$V"; } > notes.md
+fi
 for i in 1 2 3 4; do
-  gh release view "$V" > /dev/null 2>&1 || gh release create "$V" --title "Lecture Cam Plus Ultra $V" --notes-file notes.md --target "$GITHUB_SHA" || true
-  gh release edit "$V" --title "Lecture Cam Plus Ultra $V" --notes-file notes.md > /dev/null 2>&1 || true   # in step with CHANGELOG.md
-  gh release upload "$V" "$@" --clobber && exit 0
+  gh release view "$T" > /dev/null 2>&1 || gh release create "$T" --title "$TITLE" --notes-file notes.md --target "$GITHUB_SHA" $FLAGS || true
+  gh release edit "$T" --title "$TITLE" --notes-file notes.md $FLAGS > /dev/null 2>&1 || true   # in step with CHANGELOG.md
+  if gh release upload "$T" "$@" --clobber; then
+    # the real release is out: its test build isn't needed any more
+    [ "$T" = "$V" ] && { gh release delete "$V-test" --yes --cleanup-tag > /dev/null 2>&1 || true; }
+    exit 0
+  fi
   sleep $((i * 15))
 done
-echo "::error::Couldn't add the files to the $V release"
+echo "::error::Couldn't add the files to the $T release"
 exit 1

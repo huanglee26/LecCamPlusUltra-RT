@@ -8,6 +8,7 @@ Each app's version number goes up only when that app changes.
 | App | Type | Change |
 |---|---|---|
 | Both | Changed | **One release per version.** Each version is now a single release (tag v1.9.3, and so on) with all four builds under Assets: phone light, phone Whisper, PC light, PC Whisper. No more separate "-whisper", "latest" and "windows-latest" releases. The release page starts with a short table saying which file to get |
+| Both | Changed | **Test builds first.** Before each release, a test build comes out as a pre-release (for example **v1.9.3-test**) with the same four files, to try on your devices. The real release follows once it's checked, and the test build is then removed |
 | Both | Changed | The phone and PC apps now share one version number, so both say v1.9.3 (the phone skips v1.9.2) |
 
 ## v1.9.2 — 8 Dec 2026 (Windows v1.9.2)

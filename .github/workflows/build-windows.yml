@@ -37,7 +37,7 @@ jobs:
           retention-days: 3   # releases keep every version; this copy is only for checking a build
 
       - name: Add to this version's release (one release holds every build of a version)
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || endsWith(github.ref, '-dev')   # main: the release; a -dev branch: a test build first
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
