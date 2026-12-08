@@ -129,7 +129,7 @@ public class CutTab {
         a.findViewById(R.id.btnCutBlur).setOnClickListener(v -> chooseBlur());
         btnBlurClear.setOnClickListener(v -> { blur.clear(); showBlur(); });
 
-        btnClear.setOnClickListener(v -> { cancelSilence(); clips.clear(); select(-1); render(); msg.setText(""); });
+        btnClear.setOnClickListener(v -> reset());
         btnFrom.setOnClickListener(v -> { pending = pos; updateEditor(); });
         btnTo.setOnClickListener(v -> {
             Clip c = clip();
@@ -179,6 +179,7 @@ public class CutTab {
 
     // ---------------- adding videos ----------------
     public void addUris(List<Uri> uris) {
+        hideAddMsg();
         msg.setText("Reading " + uris.size() + (uris.size() == 1 ? " video…" : " videos…"));
         new Thread(() -> {
             List<Clip> added = new ArrayList<>();
@@ -714,8 +715,56 @@ public class CutTab {
             if (j.extras != null) j.detail += (j.extras.crop != null ? " · cropped" : "") + (!j.extras.blur.isEmpty() ? " · blurred" : "") + (j.extras.hasTitle() ? " · title card" : "");
         }
         CompressService.enqueueJobs(act, jobs);
-        msg.setText((jobs.size() == 1 ? "Added to the queue." : jobs.size() + " videos added to the queue.")
-                + " Your cuts remain here if you want to make changes.");
+        int n = jobs.size();
+        reset();   // ready for the next one, with a way back in case a change is wanted
+        TextView am = act.findViewById(R.id.cutAddMsg);
+        am.setText((n == 1 ? "Added to the queue." : n + " videos added to the queue.") + " Cleared for the next one. Tap here to bring the last edit back.");
+        am.setVisibility(View.VISIBLE);
+        am.setOnClickListener(v -> bringBack());
+    }
+
+    // the last edit that went to the queue, so it can be brought back
+    private List<Clip> lastClips;
+    private RectF lastCrop;
+    private List<RectF> lastBlur;
+    private String lastTitle, lastTitle2;
+
+    /** Start over: no videos, cuts, crop, blur or title card. Kept settings (quality, size…) stay. */
+    public void reset() {
+        if (!clips.isEmpty()) {
+            lastClips = new ArrayList<>(clips); lastCrop = crop; lastBlur = new ArrayList<>(blur);
+            lastTitle = etTitle.getText().toString(); lastTitle2 = etTitle2.getText().toString();
+        }
+        cancelSilence();
+        clips.clear();
+        select(-1);
+        crop = null; blur.clear();
+        etTitle.setText(""); etTitle2.setText("");
+        showCrop(); showBlur();
+        silenceMsg.setText("");
+        msg.setText("");
+        hideAddMsg();
+        render();
+    }
+
+    private void hideAddMsg() {
+        TextView am = act.findViewById(R.id.cutAddMsg);
+        am.setVisibility(View.GONE); am.setOnClickListener(null);
+    }
+
+    private void bringBack() {
+        if (lastClips == null) return;
+        if (!clips.isEmpty()) { ((TextView) act.findViewById(R.id.cutAddMsg)).setText("Tap Start over first, then tap here to bring the last edit back."); return; }
+        cancelSilence();
+        clips.clear(); clips.addAll(lastClips);
+        crop = lastCrop; blur.clear(); blur.addAll(lastBlur);
+        etTitle.setText(lastTitle); etTitle2.setText(lastTitle2);
+        lastClips = null;
+        select(0);
+        showCrop(); showBlur();
+        hideAddMsg();
+        msg.setText("The last edit is back. Change it, then add it to the queue again.");
+        render();
     }
 
     private static CompressService.Job editJob(List<Compressor.Segment> segs, String outName, long bytes, String quality, int res, String detail) {

@@ -298,6 +298,7 @@ public class MainActivity extends Activity {
                 {R.id.tileSlides, TAB_SLIDES}, {R.id.tileStudy, TAB_STUDY}, {R.id.tileSound, TAB_SOUND}, {R.id.tileFormat, TAB_FORMAT}};
         for (int[] t : tiles) findViewById(t[0]).setOnClickListener(v -> showTab(t[1]));
         findViewById(R.id.btnAllTools).setOnClickListener(v -> showTab(TAB_TOOLS));
+        findViewById(R.id.btnToolReset).setOnClickListener(v -> startOver(tab));
         View.OnClickListener said = v -> { showTab(TAB_LIBRARY); if (libraryTab != null) libraryTab.searchSaidMode(); };
         findViewById(R.id.btnToolsSaid).setOnClickListener(said);
         findViewById(R.id.btnTextSaid).setOnClickListener(said);
@@ -344,7 +345,9 @@ public class MainActivity extends Activity {
     // ======================= TABS & THEME =======================
 
     private void showTab(int t) {
-        tab = Math.max(0, Math.min(TAB_IDS.length - 1, t));
+        t = Math.max(0, Math.min(TAB_IDS.length - 1, t));
+        if (stageTab >= 0 && t != stageTab && (toolName(t) != null || t == TAB_TOOLS)) { stageTab = -1; stageUris = null; }   // it was left for another tool
+        tab = t;
         boolean tool = toolName(tab) != null;
         prefs.edit().putInt("tab", tab).apply();
         for (int i = 0; i < TAB_IDS.length; i++) findViewById(TAB_IDS[i]).setVisibility(i == tab ? View.VISIBLE : View.GONE);
@@ -1421,10 +1424,20 @@ public class MainActivity extends Activity {
             try { getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception ignored) {}
         }
         if (uris.isEmpty()) return;
-        if (!stageFor(req, uris)) deliver(req, uris);   // tools that start a job wait for Start, so the settings can be checked
+        deliver(req, uris);   // chosen inside the tool, right under its settings: straight to the queue
     }
 
-    /** Files for Compress, Convert, Transcript or the Slide creator wait behind the "ready" bar. False for other tools. */
+    /** Start over in a tool: no files chosen, the one-off choices back to how they start, and no file waiting.
+     *  Settings people keep (quality, language, words to expect…) stay as they are. */
+    private void startOver(int t) {
+        if (stageTab == t) { stageTab = -1; stageUris = null; showStage(); }
+        if (t == TAB_COMPRESS) { spCspeed.setSelection(0); cMsg.setText(""); }
+        else if (t == TAB_EDIT) { if (cutTab != null) cutTab.reset(); if (joinTab != null) joinTab.reset(); }
+        else if (t == TAB_SOUND) { if (audioTab != null) audioTab.reset(); }
+        toast("Cleared. Ready for a new one.");
+    }
+
+    /** Files sent from another app or the Library wait behind the "ready" bar, so the settings can be checked first. False for other tools. */
     private boolean stageFor(int req, List<Uri> uris) {
         if (req == REQ_PICK) stage(TAB_COMPRESS, uris, "compress", REQ_PICK, R.id.btnPick);
         else if (req == REQ_CONV) stage(TAB_FORMAT, uris, "convert", REQ_CONV, R.id.btnConvPick);

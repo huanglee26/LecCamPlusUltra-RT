@@ -586,8 +586,33 @@ public class AudioTab {
         List<CompressService.Job> list = new ArrayList<>();
         list.add(j);
         CompressService.enqueueJobs(act, list);
-        msg.setText("Added to the queue."
+        reset();   // ready for the next one
+        msg.setText("Added to the queue. Cleared for the next one."
                 + (jobSubs != null || songMode ? " The picture is drawn frame by frame, so this takes about as long as compressing." : ""));
+    }
+
+    /** Start over: nothing chosen, and the one-off choices (start time, shift, volumes) back to how they start.
+     *  Kept settings (quality, colours, subtitle size…) stay. */
+    public void reset() {
+        previewSeq++;
+        video = null; songMode = false; videoMs = 0; previewMs = 0; previewShow = null;
+        sound = null; soundMs = 0;
+        subs = null; subsText = null; subsFile = null;
+        pictures.clear();
+        karaLyr = null; karaSrt = null;
+        videoName.setText("No video or audio chosen.");
+        soundName.setText("No sound added.");
+        subsName.setText("No subtitles.");
+        picsName.setText("One picture, or several for a slideshow.");
+        etStart.setText("0:00");
+        etShift.setText("0");
+        origVol.setProgress(100);
+        soundVol.setProgress(100);
+        preview.setImageDrawable(null);
+        ((TextView) act.findViewById(R.id.karaMsg)).setText("");
+        karaShow();
+        msg.setText("");
+        labels();
     }
 
     public void destroy() {

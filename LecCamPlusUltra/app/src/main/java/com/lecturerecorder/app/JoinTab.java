@@ -50,7 +50,7 @@ public class JoinTab {
         spinner(shape, SHAPES, "joinShape");
         spinner(quality, QUALITY_LABELS, "joinQ");
         a.findViewById(R.id.btnJoinAdd).setOnClickListener(pick);
-        clear.setOnClickListener(v -> { videos.clear(); msg.setText(""); render(); });
+        clear.setOnClickListener(v -> reset());
         queue.setOnClickListener(v -> enqueue());
         render();
     }
@@ -183,6 +183,9 @@ public class JoinTab {
         render();
     }
 
+    /** Start over: no videos chosen. */
+    public void reset() { videos.clear(); msg.setText(""); render(); }
+
     private void enqueue() {
         List<Uri> uris = new ArrayList<>();
         List<Long> durs = new ArrayList<>();
@@ -195,6 +198,8 @@ public class JoinTab {
         List<CompressService.Job> one = new ArrayList<>();
         one.add(j);
         CompressService.enqueueJobs(act, one);
-        msg.setText(videos.size() + " videos added to the queue as one: " + name + ".");
+        int n = videos.size();
+        reset();   // ready for the next one
+        msg.setText(n + " videos added to the queue as one: " + name + ". Cleared for the next one.");
     }
 }

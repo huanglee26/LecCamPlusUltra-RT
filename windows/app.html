@@ -211,7 +211,7 @@ details.more>summary::-webkit-details-marker{display:none}
 .tooltile:hover{border-color:var(--red)}
 a:not(.btn){color:var(--red)}
 .toolhead{display:flex;align-items:center;gap:14px;margin:0 0 14px}.toolhead h2{margin:0;font-size:22px}.toolhead p{margin:2px 0 0;color:var(--mute);font-size:14px}
-.toolhead .back{flex:none;min-height:40px;padding:0 14px;font-size:14px}
+.toolhead .back,.toolhead .restart{flex:none;min-height:40px;padding:0 14px;font-size:14px}.toolhead .restart{order:3;margin-left:auto}
 .wrap{padding-top:24px}
 h3{font:700 16px/1.3 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;margin:20px 0 6px}
 .card>h3:first-child{margin-top:0}
@@ -461,7 +461,7 @@ input[type=color]{min-height:44px;width:100%;border:1px solid var(--line);border
 </div>
 
 <div class="tab" id="tab-compress" hidden>
-  <div class="toolhead"><button type="button" class="ghost back" data-goto="tools">‹ All tools</button><div><h2>Compress</h2><p>Make videos a fraction of their size, to keep or share.</p></div></div>
+  <div class="toolhead"><button type="button" class="ghost back" data-goto="tools">‹ All tools</button><button type="button" class="ghost restart" data-restart title="Clear the chosen files and choices in this tool, for a new one">↺ Start over</button><div><h2>Compress</h2><p>Make videos a fraction of their size, to keep or share.</p></div></div>
   <section class="card" aria-label="Compress">
     <p class="sub" style="margin-bottom:14px">Makes videos smaller and saves them as MP4, which plays everywhere. Opens MP4, MOV, M4V, MKV and WebM. Choose the settings, then add videos: they're processed one after another in the Queue while you keep working.</p>
     <div class="grid" style="margin-top:0">
@@ -527,7 +527,7 @@ input[type=color]{min-height:44px;width:100%;border:1px solid var(--line);border
 </div>
 
 <div class="tab" id="tab-convert" hidden>
-  <div class="toolhead"><button type="button" class="ghost back" data-goto="tools">‹ All tools</button><div><h2>Change format</h2><p>Video to sound, one video format to another, MIDI music to sound.</p></div></div>
+  <div class="toolhead"><button type="button" class="ghost back" data-goto="tools">‹ All tools</button><button type="button" class="ghost restart" data-restart title="Clear the chosen files and choices in this tool, for a new one">↺ Start over</button><div><h2>Change format</h2><p>Video to sound, one video format to another, MIDI music to sound.</p></div></div>
   <section class="card" aria-label="Convert">
     <h2>Convert</h2>
     <p class="sub" style="margin-bottom:14px">Change a file's format. Turn a video into MP4 or WebM, or save only its sound as MP3, M4A or WAV. Audio and MIDI files can be converted too. Conversion keeps the quality you choose; use Compress to make files smaller.</p>
@@ -568,7 +568,7 @@ input[type=color]{min-height:44px;width:100%;border:1px solid var(--line);border
 </div>
 
 <div class="tab" id="tab-cut" hidden>
-  <div class="toolhead"><button type="button" class="ghost back" data-goto="tools">‹ All tools</button><div><h2>Edit videos</h2><p>Cut out parts, keep the bookmarked moments, or stitch videos together.</p></div></div>
+  <div class="toolhead"><button type="button" class="ghost back" data-goto="tools">‹ All tools</button><button type="button" class="ghost restart" data-restart title="Clear the chosen files and choices in this tool, for a new one">↺ Start over</button><div><h2>Edit videos</h2><p>Cut out parts, keep the bookmarked moments, or stitch videos together.</p></div></div>
   <section class="card" aria-label="Clips">
     <h2>Cut</h2>
     <p class="sub" style="margin-bottom:14px">Remove breaks and dead air, split a long recording into parts, or stitch several clips into one video. Add videos, then click one to edit it.</p>
@@ -681,7 +681,7 @@ input[type=color]{min-height:44px;width:100%;border:1px solid var(--line);border
 </div>
 
 <div class="tab" id="tab-audio" hidden>
-  <div class="toolhead"><button type="button" class="ghost back" data-goto="tools">‹ All tools</button><div><h2>Sound &amp; subtitles</h2><p>Add music, a voice or subtitles to a video, or make karaoke.</p></div></div>
+  <div class="toolhead"><button type="button" class="ghost back" data-goto="tools">‹ All tools</button><button type="button" class="ghost restart" data-restart title="Clear the chosen files and choices in this tool, for a new one">↺ Start over</button><div><h2>Sound &amp; subtitles</h2><p>Add music, a voice or subtitles to a video, or make karaoke.</p></div></div>
   <section class="card" aria-label="Video or audio">
     <h2>Merge</h2>
     <p class="sub" style="margin-bottom:14px">Add music or another video's sound, burn in .srt, .vtt or .ass subtitles, make a lyric video from an audio file, or a videoke video with karaoke lyrics and reduced vocals. To put several videos together, use Stitch videos below.</p>
@@ -787,7 +787,7 @@ input[type=color]{min-height:44px;width:100%;border:1px solid var(--line);border
 </div>
 
 <div class="tab" id="tab-text" hidden>
-  <div class="toolhead"><button type="button" class="ghost back" data-goto="tools">‹ All tools</button><div><h2>Transcripts &amp; translation</h2><p>Write down what was said, offline, and translate subtitles into another language.</p></div></div>
+  <div class="toolhead"><button type="button" class="ghost back" data-goto="tools">‹ All tools</button><button type="button" class="ghost restart" data-restart title="Clear the chosen files and choices in this tool, for a new one">↺ Start over</button><div><h2>Transcripts &amp; translation</h2><p>Write down what was said, offline, and translate subtitles into another language.</p></div></div>
   <section class="card" aria-label="Transcript">
     <h2>Transcript &amp; subtitles</h2>
     <p class="sub" style="margin-bottom:14px">Writes down what is said in a video or audio file, offline. You get a text file with times, and a subtitle file to add to the video in Merge.</p>
@@ -836,7 +836,7 @@ input[type=color]{min-height:44px;width:100%;border:1px solid var(--line);border
 </div>
 
 <div class="tab" id="tab-slides" hidden>
-  <div class="toolhead"><button type="button" class="ghost back" data-goto="tools">‹ All tools</button><div><h2>Slides &amp; handouts</h2><p>Save each slide of a lecture once, or make a handout with what was said.</p></div></div>
+  <div class="toolhead"><button type="button" class="ghost back" data-goto="tools">‹ All tools</button><button type="button" class="ghost restart" data-restart title="Clear the chosen files and choices in this tool, for a new one">↺ Start over</button><div><h2>Slides &amp; handouts</h2><p>Save each slide of a lecture once, or make a handout with what was said.</p></div></div>
   <section class="card" aria-label="Slide creator">
     <h2>Slide creator</h2>
     <p class="sub" style="margin-bottom:14px">Save each slide of a lecture once, as one PDF or as JPG pictures. Or make a contact sheet: one picture with a grid of small frames and their times, to see a whole video at a glance.</p>
@@ -865,7 +865,7 @@ input[type=color]{min-height:44px;width:100%;border:1px solid var(--line);border
 </div>
 
 <div class="tab" id="tab-study" hidden>
-  <div class="toolhead"><button type="button" class="ghost back" data-goto="tools">‹ All tools</button><div><h2>Study notes (AI)</h2><p>A summary, key points, key terms and flashcards from a transcript, your notes, slides or a lecture video, made on this PC.</p></div></div>
+  <div class="toolhead"><button type="button" class="ghost back" data-goto="tools">‹ All tools</button><button type="button" class="ghost restart" data-restart title="Clear the chosen files and choices in this tool, for a new one">↺ Start over</button><div><h2>Study notes (AI)</h2><p>A summary, key points, key terms and flashcards from a transcript, your notes, slides or a lecture video, made on this PC.</p></div></div>
   <section class="card" aria-label="Study notes">
     <h2>Study notes (AI)</h2>
     <p class="sub" style="margin-bottom:14px">Add a transcript (made under Transcripts &amp; translation), your own typed notes (.txt), slide pictures, a PDF of slides or a lecture video (its slides are found and read) and you get a notes file with a summary, the key points, the terms the lecturer explained and flashcards, plus the flashcards as a file for Anki. Everything stays on this PC: no internet is needed after the one-time download.</p>
@@ -4804,6 +4804,7 @@ const NAV=['record','tools','library','queue','settings'];   // the top bar; a t
 const TOOL_TABS=['compress','convert','cut','audio','text','slides','study'];
 function showTab(n){
   if(!TABS.includes(n))n='record';
+  try{if((TOOL_TABS.includes(n)||n==='tools')&&stage.tab()&&stage.tab()!==n)stage.drop()}catch(e){}   // it was left for another tool (stage is made after the first showTab)
   const nav=TOOL_TABS.includes(n)?'tools':n;
   for(const t of TABS)$('tab-'+t).hidden=t!==n;
   for(const t of NAV)$('tb-'+t).setAttribute('aria-selected',String(t===nav));
@@ -4812,6 +4813,17 @@ function showTab(n){
 }
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 document.addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(g){e.preventDefault();showTab(g.dataset.goto)}});
+/* ↺ Start over on a tool: no files chosen or waiting, and its one-off choices back to how they start.
+   Settings people keep (quality, language, words to expect…) stay. */
+function startOver(t){
+  stage.drop(t);
+  if(t==='compress'){cel.speed.value='1';$('cspeedNote').hidden=true;saveC()}
+  if(t==='cut'){cut.reset();join.reset()}
+  if(t==='audio')au.reset();
+  const sec=$('tab-'+t);if(sec)sec.querySelectorAll('.msg').forEach(m=>{m.textContent='';m.className='msg'});
+  toast('Cleared. Ready for a new one.');
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-restart]');if(b){const sec=b.closest('[id^="tab-"]');if(sec)startOver(sec.id.slice(4))}});
 
 /* ---- drop zones ---- */
 function pickerTypes(accept){
@@ -4868,7 +4880,7 @@ const stage=(()=>{
   $('stageGo').onclick=()=>{const c=cur;cur=null;show();if(c)c.run(c.files)};
   $('stageX').onclick=()=>{cur=null;show()};
   stageShow=show;
-  return{set};
+  return{set,drop(tab){if(cur&&(!tab||cur.tab===tab)){cur=null;show()}},tab:()=>cur&&cur.tab};
 })();
 
 /** Transcribe files with the settings chosen on the Convert tab, as if they were added there. */
@@ -5084,9 +5096,21 @@ const cut=(()=>{
           jobs.push(mk([{file:c.file,ranges:r}],b.length>2?`${baseName(c.name)} part ${part}.mp4`:`${baseName(c.name)} (edited).mp4`,`Part ${part} · ${fmtS(k)}`))}}
       if(!jobs.length){setMsg('cutMsg','Everything is marked as cut, so there is nothing to save.','err');return}
     }
-    addJobs(jobs);setMsg('cutMsg',(jobs.length===1?'Added to the Queue.':jobs.length+' videos added to the Queue.')+' Your cuts stay here in case you want to change something.','ok');
+    addJobs(jobs);const n=jobs.length;reset(true);
+    setMsg('cutAddMsg',(n===1?'Added to the Queue.':n+' videos added to the Queue.')+' Cleared for the next one. ','ok');   // shown by the add area (the rest is hidden now)
+    const b=document.createElement('button');b.type='button';b.className='ghost';b.textContent='Bring the last edit back';b.onclick=bringBack;$('cutAddMsg').append(b);
   };
-  return{add,pause(){v.pause()}};
+  /* start over: no videos, cuts, crop, blur or title card (kept settings such as quality stay) */
+  let last=null;
+  function reset(keep){
+    if(keep&&clips.length)last={clips:clips.slice(),crop,blur:blur.slice(),t1:$('cutTitleText').value,t2:$('cutTitle2').value};
+    stopSil();v.pause();clips.length=0;select(-1);crop=null;blur=[];cropText();blurText();
+    $('cutTitleText').value='';$('cutTitle2').value='';['cutMsg','silMsg','hlMsg','cutAddMsg'].forEach(id=>{if($(id))setMsg(id,'')});render()}
+  function bringBack(){
+    if(!last)return;if(clips.length){setMsg('cutAddMsg','Press Start over first, then bring the last edit back.','err');return}
+    clips.push(...last.clips);crop=last.crop;blur=last.blur;$('cutTitleText').value=last.t1;$('cutTitle2').value=last.t2;last=null;
+    cropText();blurText();select(0);render();setMsg('cutAddMsg','The last edit is back. Change it, then add it to the Queue again.','ok')}
+  return{add,reset,pause(){v.pause()}};
 })();
 dropZone($('cutDrop'),$('cutFile'),files=>cut.add(files));
 
@@ -5133,10 +5157,11 @@ const join=(()=>{
     const f=frame(),tot=vids.reduce((a,v)=>a+v.durMs,0),name=baseName(vids[0].name)+' (stitched).mp4';
     addJobs([{kind:'edit',outName:name,detail:`Stitches ${vids.length} videos · ${fmtS(tot)} · ${f.w}×${f.h}`,orig:null,
       spec:{clips:vids.map(v=>({file:v.file,ranges:[[0,v.durMs]]})),quality:$('joinQ').value,res:0,fps:0,mainVol:1,crop:null,title:null,frame:f}}]);
-    setMsg('joinMsg',`${vids.length} videos added to the Queue as one: ${name}.`,'ok');
+    const n=vids.length;vids.length=0;render();   // ready for the next one
+    setMsg('joinMsg',`${n} videos added to the Queue as one: ${name}. Cleared for the next one.`,'ok');
   };
   render();
-  return{add};
+  return{add,reset(){vids.length=0;setMsg('joinMsg','');render()}};
 })();
 dropZone($('joinDrop'),$('joinFile'),files=>join.add(files));
 
@@ -5275,7 +5300,8 @@ const au=(()=>{
     if(vocal)what.push('reduces vocals');if(jobSubs)what.push('burns in '+subName+(jobSubs.karaoke?' (karaoke)':'')+(spec.subShift?`, shifted ${spec.subShift>0?'+':''}${spec.subShift} s`:''));
     const d=what.join(', ');
     addJobs([{kind:'audio',outName:baseName(main.name)+tag+'.mp4',detail:d.charAt(0).toUpperCase()+d.slice(1),orig:mainHasVideo?main:null,spec,inBytes:main.size}]);
-    setMsg('auMsg','Added to the Queue.'+(jobSubs||!mainHasVideo?' Subtitles and pictures are drawn into every frame, so this takes about as long as compressing.':' The picture is copied when possible, so this is quick.'),'ok');
+    reset();   // ready for the next one
+    setMsg('auMsg','Added to the Queue. Cleared for the next one.'+(jobSubs||!mainHasVideo?' Subtitles and pictures are drawn into every frame, so this takes about as long as compressing.':' The picture is copied when possible, so this is quick.'),'ok');
   };
   /* MIDI converter */
   dropZone($('midDrop'),$('midFile'),files=>{
@@ -5286,7 +5312,14 @@ const au=(()=>{
   },{tab:'convert',verb:'convert'});
   {const s=store.get('lc-midFmt',null);if(s)$('midFmt').value=s;$('midFmt').addEventListener('change',()=>store.set('lc-midFmt',$('midFmt').value))}
   labels();
-  return{setMain,pause(){vid.pause();aud.pause()},wake:startDraw};
+  /* start over: nothing chosen, and the one-off choices (start, shift, volumes) back to how they start; kept settings stay */
+  function reset(){
+    vid.pause();aud.pause();vid.removeAttribute('src');aud.removeAttribute('src');if(url){URL.revokeObjectURL(url);url=null}
+    main=null;mainHasVideo=true;mainDur=0;sound=null;sndDur=0;subText=null;subName=null;subs=null;lyricsAss=null;lyricsName=null;bgImgs=[];bgBitmaps=[];kara.lyr=null;kara.srt=null;
+    $('auMainName').textContent='Videos: MP4, MOV, MKV, WebM. Audio: MP3, M4A, WAV or MIDI.';$('auSndName').textContent='No sound added.';$('auSubName').textContent='No subtitles.';
+    $('auBgImgName').textContent='One picture, or several for a slideshow.';$('auStart').value='0:00';$('auShift').value='0';$('auSndVol').value=100;$('auOrigVol').value=100;
+    karaShow();setMsg('karaMsg','');setMsg('auMsg','');labels()}
+  return{setMain,reset,pause(){vid.pause();aud.pause()},wake:startDraw};
 })();
 
 /* =====================================================================

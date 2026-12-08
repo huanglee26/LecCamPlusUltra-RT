@@ -7,6 +7,9 @@ Each app's version number goes up only when that app changes.
 
 | App | Type | Change |
 |---|---|---|
+| Both | Changed | **Tools clear themselves for the next one.** After you add something to the Queue in Edit videos (Cut and Stitch) or Sound & subtitles, the chosen files, cuts, crop, blur, title card, sound, subtitles, start time and shift are cleared. Edit videos has **Bring the last edit back** in case you wanted a change. Settings you keep, such as quality, stay |
+| Both | Added | **↺ Start over** at the top of every tool clears its files and one-off choices (and playback speed in Compress) in one tap |
+| Both | Changed | Files chosen with a tool's own button go straight to the Queue, since the settings are right above it. The "ready to compress" box now only shows for files sent from the Library or another app, and it goes away if you open a different tool |
 | Both | Changed | **One release per version.** Each version is now a single release (tag v1.9.3, and so on) with all four builds under Assets: phone light, phone Whisper, PC light, PC Whisper. No more separate "-whisper", "latest" and "windows-latest" releases. The release page starts with a short table saying which file to get |
 | Both | Changed | **Test builds first.** Before each release, a test build comes out as a pre-release (for example **v1.9.3-test**) with the same four files, to try on your devices. The real release follows once it's checked, and the test build is then removed |
 | Both | Changed | The phone and PC apps now share one version number, so both say v1.9.3 (the phone skips v1.9.2) |

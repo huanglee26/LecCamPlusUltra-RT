@@ -64,6 +64,7 @@
         android:visibility="gone">
         <Button android:id="@+id/btnAllTools" style="@style/Btn" android:layout_width="wrap_content" android:layout_height="44dp" android:layout_weight="0" android:minWidth="0dp" android:paddingStart="14dp" android:paddingEnd="14dp" android:text="‹ All tools" android:textSize="14sp" />
         <TextView android:id="@+id/toolTitle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:ellipsize="end" android:singleLine="true" android:textColor="@color/ink" android:textSize="18sp" android:textStyle="bold" />
+        <Button android:id="@+id/btnToolReset" style="@style/Btn" android:layout_width="wrap_content" android:layout_height="44dp" android:layout_weight="0" android:minWidth="0dp" android:paddingStart="14dp" android:paddingEnd="14dp" android:text="↺ Start over" android:textSize="14sp" android:contentDescription="Start over: clear the chosen files and choices in this tool" />
     </LinearLayout>
 
     <!-- a file sent from the Library: choose the settings, then Start -->
@@ -228,6 +229,7 @@
                     </LinearLayout>
                     <TextView android:id="@+id/cutEmpty" style="@style/Note" android:layout_marginTop="10dp" android:text="No videos yet. Add a recording to remove breaks, split it into parts, or stitch several clips into one video." />
                     <LinearLayout android:id="@+id/clipsList" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="vertical" />
+                    <TextView android:id="@+id/cutAddMsg" style="@style/Note" android:layout_marginTop="8dp" android:textColor="@color/red" android:visibility="gone" />
                 </LinearLayout>
 
                 <LinearLayout android:id="@+id/cutEditor" style="@style/Card" android:visibility="gone">
