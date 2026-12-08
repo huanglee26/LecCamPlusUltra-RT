@@ -1,0 +1,21 @@
+<resources>
+    <!-- dark: deep grey cards on near-black, light text, red accent -->
+    <color name="bg">#FF161618</color>
+    <color name="card">#FF1E1E21</color>
+    <color name="cardLine">#FF2C2C31</color>
+    <color name="ink">#FFF5F5F5</color>
+    <color name="mute">#FF9E9E9E</color>
+    <color name="line">#FF38383E</color>
+    <color name="red">#FFFF5252</color>
+    <color name="redFill">#FFD32F2F</color>    <!-- filled red buttons: white text stays readable -->
+    <color name="redPressed">#FFB3373A</color>
+    <color name="redDisabled">#66FF5252</color>
+    <color name="redSoft">#26FF5252</color>    <!-- red badges and the chosen row -->
+    <color name="pressTint">#FF4A2426</color>   <!-- a pressed button: clearly different, so a tap is seen -->
+    <color name="chip">#FF252528</color>
+    <color name="chipDisabled">#80252528</color>
+    <color name="menu">#FF2A2A2E</color>
+    <color name="menuLine">#FF404046</color>
+    <color name="kept">#FF5F646B</color>
+    <color name="removed">#FFFF5252</color>
+</resources>

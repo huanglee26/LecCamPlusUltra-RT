@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FF121314"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <TextView
+        android:id="@+id/cmpTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="middle"
+        android:singleLine="true"
+        android:text="Compare"
+        android:textColor="#FFECECEA"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/cmpSummary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        android:textColor="#FFA3A6AB"
+        android:textSize="14sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+        <Button android:id="@+id/modeFrames" style="@style/BtnRed" android:layout_height="44dp" android:text="Still frames" />
+        <Button android:id="@+id/modePlay" style="@style/Btn" android:layout_height="44dp" android:layout_marginEnd="0dp" android:text="Play side by side" />
+    </LinearLayout>
+
+    <!-- the two pictures, side by side -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="10dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/labelA"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Original"
+                android:textColor="#FFECECEA"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="#FF000000">
+                <ImageView
+                    android:contentDescription="Original video"
+                    android:id="@+id/imgA"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="fitCenter" />
+                <VideoView
+                    android:id="@+id/vidA"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:visibility="gone" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/labelB"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Compressed"
+                android:textColor="#FFECECEA"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="#FF000000">
+                <ImageView
+                    android:contentDescription="Compressed video"
+                    android:id="@+id/imgB"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="fitCenter" />
+                <VideoView
+                    android:id="@+id/vidB"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:visibility="gone" />
+            </FrameLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <SeekBar
+        android:id="@+id/seek"
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:layout_marginTop="8dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <Button android:id="@+id/back10" style="@style/Btn" android:layout_height="44dp" android:text="◀ 10s" />
+        <TextView
+            android:id="@+id/time"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1.2"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center"
+            android:text="0:00:00"
+            android:textColor="#FFECECEA"
+            android:textSize="16sp" />
+        <Button android:id="@+id/fwd10" style="@style/Btn" android:layout_height="44dp" android:text="10s ▶" />
+        <Button android:id="@+id/action" style="@style/BtnRed" android:layout_height="44dp" android:layout_marginEnd="0dp" android:text="Zoom: off" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="Drag the bar to pick a moment. Turn on zoom, then tap a picture where you want to look closely (e.g. small text). Turn the phone sideways for bigger pictures."
+        android:textColor="#FFA3A6AB"
+        android:textSize="13sp" />
+</LinearLayout>

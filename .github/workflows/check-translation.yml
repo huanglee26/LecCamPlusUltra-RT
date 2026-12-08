@@ -1,0 +1,27 @@
+name: Check subtitle translation (PC)
+
+# Downloads the translation pack the Windows app uses and translates real sentences with it in Chrome.
+on:
+  push:
+    paths:
+      - 'windows/Translate.cs'
+      - 'windows/app.html'
+      - 'tools/check_translation.py'
+      - '.github/workflows/check-translation.yml'
+  workflow_dispatch:
+
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Playwright
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Translate with the downloaded pack
+        run: python tools/check_translation.py

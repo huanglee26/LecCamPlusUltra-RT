@@ -1,0 +1,34 @@
+name: Check the Android code (lint)
+
+on:
+  push:
+    paths:
+      - 'LecCamPlusUltra/**'
+      - 'windows/app.html'
+      - 'tools/medical_words.py'
+      - '.github/workflows/lint-android.yml'
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: LecCamPlusUltra
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The medical word lists are the same on PC and phone
+        working-directory: .
+        run: python3 tools/medical_words.py --check
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Android lint (report only; never blocks a release)
+        run: |
+          chmod +x gradlew
+          ./gradlew lintStandardRelease --no-daemon || true
+          f=$(ls app/build/reports/lint-results-standardRelease.txt 2>/dev/null || true)
+          [ -n "$f" ] && cat "$f" || find app/build/reports -name "lint*" -maxdepth 2

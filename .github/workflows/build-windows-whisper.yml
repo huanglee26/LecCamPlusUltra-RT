@@ -1,0 +1,272 @@
+name: Build Windows app + Whisper model (LCPUltra + Whisper model)
+
+# The same Windows app, plus a "whisper" folder with whisper.cpp and the multilingual Whisper "small" model
+# (about 190 MB), for offline transcripts in Filipino, Taglish and many other languages.
+
+on:
+  push:
+    paths:
+      - 'windows/**'
+      - 'LecCamPlusUltra/whisper/**'
+      - 'LecCamPlusUltra/ai/**'
+      - '.github/workflows/build-windows-whisper.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  LLAMA_VERSION: v1.0.0    # llama.cpp, for the study notes AI
+  WHISPER_VERSION: v1.9.5
+  WHISPER_MODEL: small-q4_0   # made from the official full-precision "small" model; Q4_0 runs fastest
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the version label can be read (the releases are named from it)
+        shell: bash
+        run: |
+          V="$(sed -n 's/.*class="ver" title="Version">\([^<]*\)<.*/\1/p' windows/app.html | head -1)"
+          echo "Version label: $V"
+          [[ "$V" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Can't read the version from windows/app.html (<span class=\"ver\" title=\"Version\">vX.Y.Z</span>)"; exit 1; }
+
+      - name: Build LectureCamPlus.exe
+        run: dotnet build windows/LectureCam.csproj -c Release -o out
+
+      - name: Vulkan SDK (to build Whisper's graphics card part, and its runtime for the checks below)
+        uses: jakoch/install-vulkan-sdk-action@v1
+        with:
+          install_runtime: true
+          cache: true
+
+      - name: Reuse whisper.cpp and the model from an earlier build
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            whisper
+            wtest
+          key: whisper-${{ env.WHISPER_VERSION }}-${{ env.WHISPER_MODEL }}-allcpu-vulkan-vadthreads-1-${{ hashFiles('LecCamPlusUltra/whisper/CMakeLists.txt', 'LecCamPlusUltra/whisper/lcp_requant.c') }}
+
+      - name: Build whisper.cpp (any 64-bit PC; picks the fastest code for its processor, and uses the graphics card where it can)
+        if: steps.cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          git clone --depth 1 --branch "$WHISPER_VERSION" https://github.com/ggml-org/whisper.cpp wsrc
+          # silence detection (--vad) always used 4 threads, whatever -t says: on a 2-core PC that made it about 100 times slower
+          # (83 s instead of 0.05 s for an 11-second clip); it now uses Whisper's own thread count
+          sed -i 's|^\(\s*\)struct whisper_vad_context_params vad_ctx_params = whisper_vad_default_context_params();|&\n\1vad_ctx_params.n_threads = params.n_threads;|' wsrc/src/whisper.cpp
+          grep -q "vad_ctx_params.n_threads = params.n_threads;" wsrc/src/whisper.cpp || { echo "the silence detection fix didn't apply"; exit 1; }
+          cmake -S LecCamPlusUltra/whisper -B wbuild -A x64 -DWHISPER_SRC="$PWD/wsrc" -DLCP_CLI=ON \
+            -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DGGML_VULKAN=ON
+          cmake --build wbuild --config Release -j 4
+          ls wbuild/bin/Release
+          test -f wbuild/bin/Release/ggml-vulkan.dll
+          mkdir -p whisper
+          cp wbuild/bin/Release/whisper-cli.exe wbuild/bin/Release/lcp-requant.exe wbuild/bin/Release/*.dll whisper/
+          # the graphics card part goes in whisper\gpu: the app loads it (GGML_BACKEND_PATH) only for graphics card runs,
+          # so processor runs never touch the graphics driver
+          mkdir -p whisper/gpu && mv whisper/ggml-vulkan.dll whisper/gpu/
+          cp wbuild/bin/Release/whisper-quantize.exe ./
+          cp wsrc/LICENSE whisper/LICENSE-whisper.cpp.txt
+          mkdir -p wtest && cp wsrc/samples/jfk.wav wtest/
+          # the Visual C++ runtime next to it, so PCs without it installed work too
+          for f in vcruntime140.dll vcruntime140_1.dll msvcp140.dll; do cp "/c/Windows/System32/$f" whisper/ || true; done
+          ls -la whisper
+
+      - name: Make the built-in Whisper model (official "small", stored as Q4_0)
+        if: steps.cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          curl -L --fail --retry 3 -o ggml-small.bin "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin"
+          cp whisper/*.dll ./ 2>/dev/null || true
+          ./whisper-quantize.exe ggml-small.bin "whisper/ggml-$WHISPER_MODEL.bin" q4_0 | tail -2
+          rm -f ggml-small.bin
+          ls -la whisper/*.bin
+          # a real model is well over 100 MB; anything small is an error page
+          test "$(stat -c %s "whisper/ggml-$WHISPER_MODEL.bin")" -gt 100000000
+
+      - name: Silence detection model (Silero VAD, MIT licence), used with --vad
+        shell: bash
+        run: |
+          test -f whisper/ggml-silero-v5.1.2.bin || curl -L --fail --retry 3 -o whisper/ggml-silero-v5.1.2.bin "https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin"
+          test "$(stat -c %s whisper/ggml-silero-v5.1.2.bin)" -gt 500000
+
+      - name: Check silence detection and words to expect, as the app runs Whisper
+        shell: bash
+        timeout-minutes: 120
+        run: |
+          cd whisper
+          # each setting on its own, with a time limit, so a slow or stuck one is found (one thread per core: more threads than cores made it 10 times slower)
+          run() {
+            name=$1; shift; s=$(date +%s)
+            timeout 1500 ./whisper-cli.exe -m "ggml-$WHISPER_MODEL.bin" -f ../wtest/jfk.wav -l en -t ${NUMBER_OF_PROCESSORS:-2} -bs 1 -bo 1 -sns "$@" > ../wtest/o_$name.txt 2> ../wtest/e_$name.txt
+            rc=$?; echo "== $name: exit $rc after $(( $(date +%s) - s )) s"; cat ../wtest/o_$name.txt
+            grep -E "system_info|total time|fallbacks|encode time|decode time|vad" ../wtest/e_$name.txt | head -12
+            return $rc
+          }
+          run app || { tail -20 ../wtest/e_app.txt; exit 1; }
+          grep -qi "country" ../wtest/o_app.txt || { echo "unexpected output"; exit 1; }   # Whisper really transcribes (an 11-second English sample)
+          run vad --vad -vm ggml-silero-v5.1.2.bin || { tail -20 ../wtest/e_vad.txt; exit 1; }
+          grep -E '^\[00:00:0[0-9]\.[0-9]{3} --> ' ../wtest/o_vad.txt | head -1 | grep -q . || { echo "times don't start near 0 with --vad"; exit 1; }
+          # silence detection must be quick (it took over 10 minutes here before the thread fix)
+          ms=$(grep -oE 'vad time = [0-9.]+' ../wtest/e_vad.txt | grep -oE '[0-9.]+$' | cut -d. -f1); echo "silence detection: ${ms} ms"
+          test -n "$ms" && test "$ms" -lt 10000 || { echo "silence detection is too slow"; exit 1; }
+          run prompt --vad -vm ggml-silero-v5.1.2.bin --prompt "Glossary: Kennedy, inaugural address." --carry-initial-prompt || { tail -20 ../wtest/e_prompt.txt; exit 1; }
+          grep -qi "country" ../wtest/o_prompt.txt || { echo "unexpected output with --vad/--prompt"; exit 1; }
+          # processor runs (above, and the app's -ng runs) never load the graphics card part
+          run nogpu -ng --vad -vm ggml-silero-v5.1.2.bin || { tail -20 ../wtest/e_nogpu.txt; exit 1; }
+          grep -qi "country" ../wtest/o_nogpu.txt || { echo "unexpected output with -ng"; exit 1; }
+          if grep -qE "ggml_vulkan|using Vulkan" ../wtest/e_nogpu.txt ../wtest/e_app.txt; then echo "a processor run loaded the graphics card part"; exit 1; fi
+          # a graphics card run, as the app starts it, on this machine (no graphics card): must still work, on the processor
+          export GGML_BACKEND_PATH="$(cygpath -w "$PWD/gpu/ggml-vulkan.dll")"
+          run gpuless --vad -vm ggml-silero-v5.1.2.bin || { tail -20 ../wtest/e_gpuless.txt; exit 1; }
+          unset GGML_BACKEND_PATH
+          grep -qi "country" ../wtest/o_gpuless.txt || { echo "unexpected output with the graphics card part on a PC without one"; exit 1; }
+          echo "this machine: $(grep -iE 'no GPU found|using .* backend|vulkan' ../wtest/e_gpuless.txt | head -4)"
+
+      - name: Check Whisper on a graphics card (Mesa's software Vulkan stands in for one; this machine has none)
+        shell: bash
+        continue-on-error: true   # a check of the test machine's stand-in, reported but not blocking: the app's processor path is checked above
+        timeout-minutes: 90
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p mesa && cd mesa
+          gh release download 26.2.4 -R pal1000/mesa-dist-win --pattern "mesa3d-26.2.4-release-msvc.7z" -O mesa.7z   # a fixed version, so the check is repeatable
+          7z x -y mesa.7z > /dev/null
+          icd=$(find "$PWD" -iname "lvp_icd*.json" -path "*x64*" | head -1)
+          rt=$(dirname "$(find "$(cygpath -u "$VULKAN_SDK")" -iname vulkan-1.dll -path "*x64*" | head -1)")
+          echo "lavapipe: $icd | loader: $rt"
+          test -n "$icd" && test -f "$rt/vulkan-1.dll"
+          # Vulkan ignores VK_DRIVER_FILES for programs run as administrator (as everything is here), so Mesa's driver is registered,
+          # as its own installer does
+          reg add 'HKLM\SOFTWARE\Khronos\Vulkan\Drivers' //v "$(cygpath -w "$icd")" //t REG_DWORD //d 0 //f
+          # a copy of the whisper folder with the SDK's Vulkan loader next to whisper-cli.exe: Windows looks there before System32,
+          # whose older loader can't start Mesa's driver; the copy is only for this check, the app's folder is unchanged
+          cd .. && rm -rf wgpu && cp -r whisper wgpu && cp "$rt/vulkan-1.dll" wgpu/
+          VK_DRIVER_FILES="$(cygpath -w "$icd")" VK_ICD_FILENAMES="$(cygpath -w "$icd")" "$(cygpath -u "$VULKAN_SDK")/Bin/vulkaninfoSDK.exe" --summary 2>&1 | grep -iE "apiVersion|deviceName|deviceType|driverName|ERROR" | head -8 || true
+          cd wgpu
+          s=$(date +%s)
+          # GGML_VK_VISIBLE_DEVICES=0: ggml leaves out Vulkan devices that are really the processor (as Mesa's is) unless they are named;
+          # real graphics cards are used without it
+          PATH="$rt:$PATH" VK_DRIVER_FILES="$(cygpath -w "$icd")" VK_ICD_FILENAMES="$(cygpath -w "$icd")" GGML_BACKEND_PATH="$(cygpath -w "$PWD/gpu/ggml-vulkan.dll")" GGML_VK_VISIBLE_DEVICES=0 \
+            timeout 4800 ./whisper-cli.exe -m "ggml-$WHISPER_MODEL.bin" -f ../wtest/jfk.wav -l en -t ${NUMBER_OF_PROCESSORS:-2} -bs 1 -bo 1 -sns \
+            --vad -vm ggml-silero-v5.1.2.bin --prompt "Glossary: Kennedy, inaugural address." --carry-initial-prompt > ../wtest/o_gpu.txt 2> ../wtest/e_gpu.txt \
+            || { tail -30 ../wtest/e_gpu.txt; exit 1; }
+          echo "Vulkan run: $(( $(date +%s) - s )) s"; cat ../wtest/o_gpu.txt
+          grep -iE "vulkan|backend|gpu|device|total time" ../wtest/e_gpu.txt | head -20
+          # what the app reads to say which graphics card was used
+          grep -qE "whisper_backend_init_gpu: using Vulkan[0-9]+ backend" ../wtest/e_gpu.txt || { echo "the graphics card part didn't load"; exit 1; }
+          grep -qE "found GPU device [0-9]+: .+ \(type: [0-9]+, cnt: 0\)" ../wtest/e_gpu.txt || { echo "the graphics card's name line changed"; exit 1; }
+          grep -qi "country" ../wtest/o_gpu.txt || { echo "unexpected output on the graphics card"; exit 1; }
+
+      - name: Check the "Most accurate" pack (Whisper large-v3-turbo) loads and runs with this whisper.cpp
+        shell: bash
+        timeout-minutes: 90
+        continue-on-error: true   # very slow on this machine; a failure here is reported but doesn't stop the release
+        run: |
+          curl -L --fail --retry 3 -o turbo.bin "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin"
+          test "$(stat -c %s turbo.bin)" -gt 500000000
+          cd whisper
+          s=$(date +%s)
+          timeout 4800 ./whisper-cli.exe -m ../turbo.bin -f ../wtest/jfk.wav -l en -t ${NUMBER_OF_PROCESSORS:-2} -bs 1 -bo 1 -sns > ../wtest/out3.txt 2> ../wtest/err3.txt || { tail -20 ../wtest/err3.txt; exit 1; }
+          echo "turbo: $(( $(date +%s) - s )) s"; cat ../wtest/out3.txt
+          grep -qi "country" ../wtest/out3.txt || { echo "turbo: unexpected output"; tail -20 ../wtest/err3.txt; exit 1; }
+          rm -f ../turbo.bin
+
+      - name: Reuse the study notes AI (llama.cpp) from an earlier build
+        id: aicache
+        uses: actions/cache@v4
+        with:
+          path: ai
+          key: ai-llama-${{ env.LLAMA_VERSION }}-vulkan-1-${{ hashFiles('LecCamPlusUltra/ai/CMakeLists.txt', 'LecCamPlusUltra/ai/lcp_ai.c') }}
+
+      - name: Build the study notes AI (llama.cpp ${{ env.LLAMA_VERSION }} and lcp-ai.exe)
+        if: steps.aicache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          git clone --depth 1 --branch "$LLAMA_VERSION" https://github.com/ggml-org/llama.cpp lsrc
+          cmake -S LecCamPlusUltra/ai -B abuild -A x64 -DLLAMA_SRC="$PWD/lsrc" -DLCP_CLI=ON \
+            -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DGGML_VULKAN=ON
+          cmake --build abuild --config Release -j 4
+          mkdir -p ai/gpu
+          cp "$(find abuild -name lcp-ai.exe | head -1)" ai/
+          find abuild -name "*.dll" -path "*Release*" -exec cp {} ai/ \;
+          # the graphics card part in ai\gpu, loaded only for graphics card runs (as for Whisper)
+          mv ai/ggml-vulkan.dll ai/gpu/
+          for f in vcruntime140.dll vcruntime140_1.dll msvcp140.dll; do cp "/c/Windows/System32/$f" ai/ || true; done
+          cp lsrc/LICENSE ai/LICENSE-llama.cpp.txt
+          ls -la ai ai/gpu
+
+      - name: The Light AI model (Gemma 4 E2B), for the checks
+        id: aimodel
+        uses: actions/cache@v4
+        with:
+          path: aimodel
+          key: gemma-4-E2B-it-Q4_0-8e30dff3
+
+      - name: Check the study notes AI with the real model (processor, then a stand-in graphics card)
+        shell: bash
+        timeout-minutes: 120
+        run: |
+          # the size and SHA-256 the app checks (windows/Ai.cs) must be the real file's
+          line=$(grep -m1 '"gemma-4-E2B-it-Q4_0.gguf"' -A1 windows/Ai.cs)
+          size=$(echo "$line" | grep -oE '[0-9]{9,}L' | tr -d L); sha=$(echo "$line" | grep -oE '[0-9a-f]{64}')
+          echo "expected: $size bytes, $sha"
+          mkdir -p aimodel
+          f=aimodel/gemma-4-E2B-it-Q4_0.gguf
+          test -f "$f" || curl -L --fail --retry 3 -o "$f" "https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q4_0.gguf"
+          test "$(stat -c %s "$f")" = "$size" || { echo "size differs: $(stat -c %s "$f")"; exit 1; }
+          test "$(sha256sum "$f" | cut -d' ' -f1)" = "$sha" || { echo "SHA-256 differs"; exit 1; }
+          b() { printf '%s' "$1" | base64 -w0; }
+          SYS="You make study notes for students from a lecture transcript. Use only what the lecturer says in the transcript. Never add facts, numbers, doses, names or examples that are not in the transcript. Write in clear, simple English."
+          TX="Good morning class. Today we talk about heart rate. The normal resting heart rate of an adult is sixty to one hundred beats per minute. A heart rate below sixty is called bradycardia, and a heart rate above one hundred is called tachycardia. Athletes often have a resting heart rate below sixty, and that can be normal for them. Fever, pain and dehydration can all raise the heart rate. Always count the pulse for a full minute when it is irregular."
+          USER=$(printf 'This is part 1 of 1 of the transcript of the lecture “Heart rate”:\n\n"""\n%s\n"""\n\nWrite study notes for this part, in exactly this format and nothing else:\n\nKEY POINTS\n- one main point per line (5 to 10 lines)\n\nTERMS\n- term: what the lecturer said it means (only terms the lecturer explains; write "- none" if there are none)\n\nFLASHCARDS\nQ: a question a student should be able to answer\nA: its answer, from the transcript\n(5 to 10 flashcards)' "$TX")
+          check() {
+            name=$1; shift; s=$(date +%s)
+            printf 'G 600 %s %s\nQ\n' "$(b "$SYS")" "$(b "$USER")" | timeout 3000 "$@" > ai_$name.txt 2> ai_${name}_err.txt || { tail -20 ai_${name}_err.txt; cat ai_$name.txt | head -5; return 1; }
+            echo "== $name: $(( $(date +%s) - s )) s; $(head -1 ai_$name.txt); $(tail -1 ai_$name.txt)"
+            grep '^T ' ai_$name.txt | cut -c3- | while read -r l; do printf '%s' "$l" | base64 -d; done > notes_$name.txt
+            cat notes_$name.txt; echo
+            grep -q '^D [0-9]' ai_$name.txt || { echo "no answer"; return 1; }
+            grep -qi 'KEY POINTS' notes_$name.txt && grep -qiE '^[*#> -]*Q[*]*\s*[:.)]' notes_$name.txt && grep -qiE '^[*#> -]*A[*]*\s*[:.)]' notes_$name.txt || { echo "the answer isn't in the notes format"; return 1; }
+            grep -qiE 'bradycardia' notes_$name.txt || { echo "the notes miss the lecture's terms"; return 1; }
+          }
+          T=${NUMBER_OF_PROCESSORS:-2}
+          check cpu ./ai/lcp-ai.exe -m "$f" -t $T -c 8192 -ng
+          head -1 ai_cpu.txt | grep -q '^R cpu$' || { echo "-ng should report the processor"; exit 1; }
+          # a graphics card run, as the app starts it, on Mesa's software Vulkan (set up in an earlier step)
+          icd=$(find "$PWD/mesa" -iname "lvp_icd*.json" -path "*x64*" | head -1)
+          rt=$(dirname "$(find "$(cygpath -u "$VULKAN_SDK")" -iname vulkan-1.dll -path "*x64*" | head -1)")
+          # a copy with the SDK's Vulkan loader next to lcp-ai.exe (as for Whisper above); the app's ai folder is unchanged
+          rm -rf aigpu && cp -r ai aigpu && cp "$rt/vulkan-1.dll" aigpu/
+          export PATH="$rt:$PATH" VK_DRIVER_FILES="$(cygpath -w "$icd")" VK_ICD_FILENAMES="$(cygpath -w "$icd")" GGML_BACKEND_PATH="$(cygpath -w "$PWD/aigpu/gpu/ggml-vulkan.dll")" GGML_VK_VISIBLE_DEVICES=0   # Mesa's device is named, as for Whisper above
+          # the stand-in graphics card is reported, not blocking (as for Whisper); the processor check above must pass
+          if check gpu ./aigpu/lcp-ai.exe -m "$f" -t $T -c 8192 && head -1 ai_gpu.txt | grep -q '^R gpu:'; then echo "graphics card check passed"
+          else echo "::warning::the study notes AI wasn't confirmed on the stand-in graphics card"; fi
+
+      - name: Pack the app with the whisper folder
+        shell: bash
+        run: |
+          V="$(sed -n 's/.*class="ver" title="Version">\([^<]*\)<.*/\1/p' windows/app.html | head -1)"
+          echo "V=$V" >> "$GITHUB_ENV"
+          mkdir -p pack && cp -r out/* pack/ && cp -r whisper pack/whisper && cp -r ai pack/ai
+          printf 'LCPUltra + Whisper model %s\r\n\r\nKeep the "whisper" folder next to LectureCamPlus.exe.\r\nTranscripts (Tools › Transcripts & translation) then offer Filipino, Taglish, English and more, all offline.\r\n\r\nWhisper: whisper.cpp (MIT licence), OpenAI Whisper "small" model (MIT licence), Silero VAD (MIT licence).\r\nStudy notes (AI): llama.cpp (MIT licence) in the "ai" folder; the Gemma 4 model (Apache 2.0, Google) is downloaded in the app when you ask for it.\r\n' "$V" > pack/READ-ME.txt
+          cd pack && 7z a "../LCPUltra-Whisper-$V-windows.zip" . > /dev/null && cd ..
+          ls -la "LCPUltra-Whisper-$V-windows.zip"
+
+      - name: Publish as its own release ("LCPUltra + Whisper model")
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          T="$V-whisper"
+          bash .github/whisper-notes.sh "$V" > wnotes.md
+          gh release view "$T" > /dev/null 2>&1 || gh release create "$T" --title "LCPUltra + Whisper model $V" --notes-file wnotes.md --target ${{ github.sha }} || true
+          gh release edit "$T" --notes-file wnotes.md || true   # keep the description in step with CHANGELOG.md
+          sleep 5
+          gh release upload "$T" "LCPUltra-Whisper-$V-windows.zip" --clobber

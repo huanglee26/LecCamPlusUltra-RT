@@ -1,0 +1,782 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:orientation="vertical">
+
+    <!-- ============ HEADER ============ -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="6dp">
+        <TextView
+            android:id="@+id/screenTitle"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:maxLines="1"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="14sp"
+            android:autoSizeMaxTextSize="24sp"
+            android:text="Lecture Cam Plus Ultra"
+            android:textColor="@color/ink"
+            android:textStyle="bold" />
+        <ImageButton
+            android:id="@+id/btnSettings"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/round_btn"
+            android:padding="12dp"
+            android:scaleType="fitCenter"
+            android:contentDescription="Settings"
+            android:tooltipText="Settings"
+            android:src="@drawable/ic_settings" />
+    </LinearLayout>
+    <!-- progress of everything in the queue, seen from every screen -->
+    <ProgressBar
+        android:id="@+id/gbar"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="4dp"
+        android:max="100"
+        android:progressTint="@color/red"
+        android:progressBackgroundTint="@color/line"
+        android:contentDescription="Queue progress"
+        android:visibility="gone" />
+
+    <!-- on a tool's screen: back to the list of tools, and the tool's name -->
+    <LinearLayout
+        android:id="@+id/toolBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="16dp"
+        android:visibility="gone">
+        <Button android:id="@+id/btnAllTools" style="@style/Btn" android:layout_width="wrap_content" android:layout_height="44dp" android:layout_weight="0" android:minWidth="0dp" android:paddingStart="14dp" android:paddingEnd="14dp" android:text="‹ All tools" android:textSize="14sp" />
+        <TextView android:id="@+id/toolTitle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:ellipsize="end" android:singleLine="true" android:textColor="@color/ink" android:textSize="18sp" android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- a file sent from the Library: choose the settings, then Start -->
+    <LinearLayout
+        android:id="@+id/stageBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="16dp"
+        android:background="@drawable/stage_bg"
+        android:orientation="vertical"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView android:id="@+id/stageTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="middle" android:singleLine="true" android:textColor="@color/ink" android:textSize="15sp" android:textStyle="bold" />
+        <TextView android:id="@+id/stageSub" style="@style/Note" android:textSize="13sp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
+            <Button android:id="@+id/stageGo" style="@style/BtnRed" android:layout_height="44dp" android:textSize="15sp" />
+            <Button android:id="@+id/stageX" style="@style/Btn" android:layout_height="44dp" android:layout_marginEnd="0dp" android:textSize="15sp" android:text="Cancel" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <!-- ============ TAB 1: RECORD ============ -->
+        <ScrollView android:id="@+id/tabRecord" android:layout_width="match_parent" android:layout_height="match_parent">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+                <LinearLayout style="@style/Card">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+                        <View android:id="@+id/dot" android:layout_width="12dp" android:layout_height="12dp" android:layout_marginEnd="8dp" android:background="@color/line" />
+                        <TextView android:id="@+id/status" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Ready" android:textColor="@color/mute" android:textStyle="bold" />
+                    </LinearLayout>
+                    <TextView
+                        android:id="@+id/timer"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:text="00:00:00"
+                        android:textColor="@color/ink"
+                        android:textSize="52sp"
+                        android:textStyle="bold" />
+                    <TextView android:id="@+id/sizeNow" style="@style/Note" android:text="Size so far 0 MB" />
+                    <LinearLayout android:id="@+id/meterRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center_vertical" android:orientation="horizontal" android:visibility="gone">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="10dp" android:text="Sound" android:textColor="@color/mute" android:textSize="13sp" android:textStyle="bold" />
+                        <ProgressBar android:id="@+id/meter" style="?android:attr/progressBarStyleHorizontal" android:layout_width="0dp" android:layout_height="8dp" android:layout_weight="1" android:max="100" android:progressTint="#FF2E9E5B" android:progressBackgroundTint="@color/line" android:contentDescription="Sound level" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/meterTxt" style="@style/Note" android:layout_marginTop="4dp" android:textSize="13sp" android:visibility="gone" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:orientation="horizontal">
+                        <Button android:id="@+id/btnStart" style="@style/BtnRed" android:text="● Record" />
+                        <Button android:id="@+id/btnPause" style="@style/Btn" android:text="Pause" android:enabled="false" />
+                        <Button android:id="@+id/btnStop" style="@style/Btn" android:layout_marginEnd="0dp" android:text="■ Stop" android:enabled="false" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/recMsg" style="@style/Note" android:layout_marginTop="10dp" />
+
+                    <LinearLayout android:id="@+id/recMarks" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="vertical" android:visibility="gone">
+                        <TextView style="@style/Label" android:layout_marginTop="0dp" android:text="Bookmarks and notes" />
+                        <Button android:id="@+id/btnMark" style="@style/Btn" android:layout_width="match_parent" android:layout_marginTop="4dp" android:layout_marginEnd="0dp" android:layout_weight="0" android:text="★ Bookmark this moment" />
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="horizontal">
+                            <EditText android:id="@+id/etNote" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:hint="Type a note, e.g. Remember this for the exam" android:inputType="textCapSentences" android:singleLine="true" android:imeOptions="actionDone" android:importantForAutofill="no" />
+                            <Button android:id="@+id/btnNote" style="@style/Btn" android:layout_marginEnd="0dp" android:text="Add" />
+                        </LinearLayout>
+                        <TextView android:id="@+id/markList" style="@style/Note" android:layout_marginTop="6dp" />
+                        <TextView style="@style/Note" android:tag="tip" android:layout_marginTop="4dp" android:textSize="13sp" android:text="You can also tap ★ Bookmark on the recording notification while you're in another app. They become chapters in the video and a notes file next to the recording." />
+                    </LinearLayout>
+
+                    <TextView style="@style/Label" android:text="Recording name" />
+                    <EditText android:id="@+id/etRecName" android:layout_width="match_parent" android:layout_height="48dp" android:hint="e.g. Week 3 class" android:inputType="textCapWords" android:singleLine="true" android:imeOptions="actionDone" android:importantForAutofill="no" />
+                    <TextView style="@style/Label" android:text="Subject" />
+                    <Spinner android:id="@+id/spRecSubject" android:layout_width="match_parent" android:layout_height="48dp" android:contentDescription="Subject" />
+                    <TextView android:id="@+id/recSubjectNote" style="@style/Note" android:textSize="13sp" android:tag="tip" android:text="Everything you save goes in this subject's folder inside each type folder (for example Videos › Pharmacology), so each class stays together. Change it when you switch classes." />
+                    <TextView style="@style/Label" android:text="Quality" />
+                    <Spinner android:id="@+id/spPreset" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <TextView style="@style/Label" android:text="Sound" />
+                    <Spinner android:id="@+id/spAudio" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <TextView android:id="@+id/recMoreBtn" android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="8dp" android:gravity="center_vertical" android:textStyle="bold" android:textColor="@color/mute" android:text="▸  More options: video type, split, turning the phone" />
+                    <LinearLayout android:id="@+id/recMore" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                    <TextView style="@style/Label" android:text="Video type" />
+                    <Spinner android:id="@+id/spCodec" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <TextView style="@style/Label" android:text="Split long recordings" />
+                    <Spinner android:id="@+id/spSplit" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <TextView style="@style/Label" android:text="When you turn the phone while recording" />
+                    <Spinner android:id="@+id/spTurn" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <TextView style="@style/Note" android:tag="tip" android:layout_marginTop="4dp" android:textSize="13sp" android:text="Turning the phone changes the shape of the picture, so the recording continues in a new part. With the first choice, the parts are stitched into one video in the Queue after you stop, fitted into the shape used most, and the parts are then removed." />
+                    </LinearLayout>
+                    <TextView style="@style/Label" android:text="What to record" />
+                    <Spinner android:id="@+id/spRecWhat" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <TextView style="@style/Label" android:text="Stop automatically after" />
+                    <Spinner android:id="@+id/spStopAfter" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <TextView style="@style/Label" android:text="Start at" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:orientation="horizontal">
+                        <Button android:id="@+id/btnStartAt" style="@style/Btn" android:layout_weight="3" android:text="Right away" />
+                        <Button android:id="@+id/btnStartNow" style="@style/Btn" android:layout_marginEnd="0dp" android:text="Clear" android:enabled="false" />
+                    </LinearLayout>
+                    <TextView style="@style/Note" android:tag="tip" android:layout_marginTop="4dp" android:textSize="13sp" android:text="Start at: tap Record now and allow screen capture; recording begins at that time. LecCamPlusUltra also warns when storage or battery runs low, and stops and saves before they run out." />
+                    <TextView style="@style/Note" android:tag="tip" android:layout_marginTop="8dp" android:textSize="13sp" android:text="Videos played on the phone are recorded with their sound: YouTube, Vimeo, Google Drive, Facebook and recorded classes. Live calls in Zoom, Google Meet or Teams are different: Android keeps call sound private from apps you install, so this app records them without sound. For a live class, use the phone's own screen recorder (Quick settings › Screen recorder, with media sounds on), which many phones, including Samsung, allow to record calls. Its videos appear in Library › Phone recordings, ready to compress, cut or transcribe. Copy-protected streaming apps such as Netflix, Disney+ or Prime Video block every screen recorder, so their picture comes out black and silent. That is their protection; LecCamPlusUltra doesn't get around it." />
+                    <TextView android:id="@+id/est" style="@style/Note" android:layout_marginTop="12dp" android:background="@drawable/btn" android:padding="12dp" />
+                    <TextView android:id="@+id/saved" style="@style/Note" android:layout_marginTop="12dp" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/Card" android:tag="tip">
+                    <TextView style="@style/H2" android:text="Tips" />
+                    <TextView
+                        style="@style/Note"
+                        android:lineSpacingExtra="4dp"
+                        android:text="• Slides barely move, so 5–10 fps looks the same as 30 fps and is far smaller.\n• “Phone audio” records sound from YouTube, Chrome, video players and most apps. During a live Zoom, Meet or Teams call, Android blocks both the call sound and the microphone for other apps, so record live classes with the phone's own screen recorder, then open them from Library › Phone recordings.\n• HEVC files are about 40% smaller and play on phones and on Windows with HEVC Video Extensions. Choose H.264 if you need them to open everywhere.\n• Splitting keeps very long lectures safe: if the phone runs out of battery, finished parts are already saved.\n• After class, use Tools › Cut to remove breaks automatically with “Find silences”." />
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- ============ TAB 2: COMPRESS ============ -->
+        <ScrollView android:id="@+id/tabCompress" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+                <LinearLayout style="@style/Card">
+                    <TextView style="@style/Note" android:tag="tip" android:text="Makes videos smaller and saves them as MP4. Opens MP4, MOV, MKV, WebM and iPhone videos. Choose settings, then add videos; they're processed in the background in the Queue." />
+                    <TextView style="@style/Label" android:text="Quality" />
+                    <Spinner android:id="@+id/spCq" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <LinearLayout android:id="@+id/targetRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                        <TextView style="@style/Label" android:text="Size you want per video, in MB" />
+                        <EditText android:id="@+id/etTarget" android:importantForAutofill="no" android:layout_width="match_parent" android:layout_height="48dp" android:inputType="number" android:text="100" />
+                    </LinearLayout>
+                    <TextView style="@style/Label" android:text="Picture size" />
+                    <Spinner android:id="@+id/spCres" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <TextView style="@style/Label" android:text="Playback speed" />
+                    <Spinner android:id="@+id/spCspeed" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <TextView android:id="@+id/compMoreBtn" android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="8dp" android:gravity="center_vertical" android:textStyle="bold" android:textColor="@color/mute" android:text="▸  More options: smoothness, sound clean-up, my presets" />
+                    <LinearLayout android:id="@+id/compMore" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                    <TextView style="@style/Label" android:text="Smoothness" />
+                    <Spinner android:id="@+id/spCfps" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <CheckBox android:id="@+id/cbDenoise" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="6dp" android:text="Reduce background noise like fans and air-con" />
+                    <CheckBox android:id="@+id/cbLevel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Even out the volume" />
+                    <CheckBox android:id="@+id/cbNoAudio" android:layout_width="wrap_content" android:layout_height="48dp" android:text="No sound" />
+                    <TextView style="@style/Label" android:text="My presets" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                        <Spinner android:id="@+id/spMyComp" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" />
+                        <Button android:id="@+id/btnMyCompSave" style="@style/Btn" android:layout_width="wrap_content" android:minWidth="96dp" android:paddingStart="16dp" android:paddingEnd="16dp" android:layout_weight="0" android:text="Save" />
+                        <Button android:id="@+id/btnMyCompDel" style="@style/Btn" android:layout_marginEnd="0dp" android:layout_width="wrap_content" android:minWidth="96dp" android:paddingStart="16dp" android:paddingEnd="16dp" android:layout_weight="0" android:text="Delete" />
+                    </LinearLayout>
+                    </LinearLayout>
+                    <Button android:id="@+id/btnPick" style="@style/BtnRed" android:layout_width="match_parent" android:layout_marginTop="12dp" android:layout_marginEnd="0dp" android:layout_weight="0" android:text="＋ Add videos to queue" />
+                    <TextView android:id="@+id/cMsg" style="@style/Note" android:layout_marginTop="10dp" />
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- ============ TOOL: EDIT VIDEOS (cut, highlights, stitch) ============ -->
+        <ScrollView android:id="@+id/tabCut" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+                <LinearLayout style="@style/Card">
+                    <TextView style="@style/H2" android:text="Cut" />
+                    <TextView style="@style/Note" android:tag="tip" android:text="Remove breaks and dead air, split a long recording into parts, or stitch several clips into one video. Tap a video in the list to edit it." />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="horizontal">
+                        <Button android:id="@+id/btnCutAdd" style="@style/BtnRed" android:text="＋ Add videos" />
+                        <Button android:id="@+id/btnCutClear" style="@style/Btn" android:layout_marginEnd="0dp" android:text="Clear" android:enabled="false" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/cutEmpty" style="@style/Note" android:layout_marginTop="10dp" android:text="No videos yet. Add a recording to remove breaks, split it into parts, or stitch several clips into one video." />
+                    <LinearLayout android:id="@+id/clipsList" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="vertical" />
+                </LinearLayout>
+
+                <LinearLayout android:id="@+id/cutEditor" style="@style/Card" android:visibility="gone">
+                    <TextView android:id="@+id/cutEditTitle" style="@style/H2" android:layout_width="match_parent" android:ellipsize="middle" android:singleLine="true" />
+                    <FrameLayout android:layout_width="match_parent" android:layout_height="200dp" android:background="#FF000000">
+                        <ImageView android:id="@+id/cutPreview" android:contentDescription="Picture at the current moment of the video" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" />
+                    </FrameLayout>
+                    <com.lecturerecorder.app.TimelineView android:id="@+id/timeline" android:layout_width="match_parent" android:layout_height="76dp" android:layout_marginTop="10dp" />
+                    <SeekBar android:id="@+id/cutSeek" android:layout_width="match_parent" android:layout_height="40dp" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                        <Button android:id="@+id/cutBack" style="@style/Btn" android:layout_height="44dp" android:text="◀ 5s" />
+                        <TextView android:id="@+id/cutTime" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginEnd="8dp" android:layout_weight="1.3" android:fontFeatureSettings="tnum" android:gravity="center" android:text="0:00:00" android:textColor="@color/ink" android:textSize="16sp" />
+                        <Button android:id="@+id/cutFwd" style="@style/Btn" android:layout_height="44dp" android:layout_marginEnd="0dp" android:text="5s ▶" />
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="horizontal">
+                        <Button android:id="@+id/btnCutFrom" style="@style/Btn" android:layout_height="48dp" android:text="Cut from here" />
+                        <Button android:id="@+id/btnCutTo" style="@style/Btn" android:layout_height="48dp" android:text="…to here" android:enabled="false" />
+                        <Button android:id="@+id/btnSplit" style="@style/Btn" android:layout_height="48dp" android:layout_marginEnd="0dp" android:text="Split here" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/cutPending" style="@style/Note" android:layout_marginTop="8dp" />
+
+                    <TextView style="@style/Label" android:text="Find silences automatically" />
+                    <Spinner android:id="@+id/spSilence" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <Spinner android:id="@+id/spSilenceLevel" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <Spinner android:id="@+id/spSilenceDo" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <Button android:id="@+id/btnFindSilence" style="@style/Btn" android:layout_width="match_parent" android:layout_marginTop="6dp" android:layout_marginEnd="0dp" android:layout_weight="0" android:text="Find silences" />
+                    <TextView android:id="@+id/silenceMsg" style="@style/Note" android:layout_marginTop="8dp" />
+
+                    <TextView style="@style/Label" android:text="Bookmark highlights" />
+                    <TextView style="@style/Note" android:tag="tip" android:text="Keeps only the moments around the ★ bookmarks and notes made while recording, for a short video of the important parts." />
+                    <Spinner android:id="@+id/spHlBefore" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <Spinner android:id="@+id/spHlAfter" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <Button android:id="@+id/btnHighlights" style="@style/Btn" android:layout_width="match_parent" android:layout_marginTop="6dp" android:layout_marginEnd="0dp" android:layout_weight="0" android:text="Keep only the bookmarked moments" />
+                    <TextView android:id="@+id/highlightMsg" style="@style/Note" android:layout_marginTop="8dp" />
+
+                    <TextView style="@style/Label" android:text="Cuts and splits in this video" />
+                    <TextView android:id="@+id/marksEmpty" style="@style/Note" android:layout_marginTop="4dp" android:text="None yet. The whole video will be kept." />
+                    <LinearLayout android:id="@+id/marksList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+                </LinearLayout>
+
+                <LinearLayout android:id="@+id/cutOutput" style="@style/Card" android:visibility="gone">
+                    <TextView style="@style/H2" android:text="Save" />
+                    <TextView style="@style/Label" android:text="Save as" />
+                    <Spinner android:id="@+id/spCutMode" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <TextView style="@style/Label" android:text="Quality" />
+                    <Spinner android:id="@+id/spCutQuality" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <TextView style="@style/Label" android:text="Picture size" />
+                    <Spinner android:id="@+id/spCutRes" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <TextView android:id="@+id/cutSummary" style="@style/Note" android:layout_marginTop="12dp" android:background="@drawable/btn" android:padding="12dp" />
+                    <TextView android:id="@+id/cutMoreBtn" android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="8dp" android:gravity="center_vertical" android:textStyle="bold" android:textColor="@color/mute" android:text="▸  More options: title card, crop &amp; zoom, blur" />
+                    <LinearLayout android:id="@+id/cutMore" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                    <TextView style="@style/Label" android:text="Title card" />
+                    <EditText android:id="@+id/etCutTitle" android:importantForAutofill="no" android:layout_width="match_parent" android:layout_height="48dp" android:hint="e.g. Week 3 class" android:inputType="textCapSentences" android:singleLine="true" android:maxLength="120" />
+                    <EditText android:id="@+id/etCutTitle2" android:importantForAutofill="no" android:layout_width="match_parent" android:layout_height="48dp" android:hint="Second line: date, speaker or topic" android:inputType="textCapSentences" android:singleLine="true" android:maxLength="120" />
+                    <Spinner android:id="@+id/spCutTitleStyle" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <TextView style="@style/Label" android:text="Crop &amp; zoom" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:orientation="horizontal">
+                        <Button android:id="@+id/btnCutCrop" style="@style/Btn" android:layout_weight="3" android:text="Choose area" />
+                        <Button android:id="@+id/btnCutCropClear" style="@style/Btn" android:layout_marginEnd="0dp" android:text="Clear" android:enabled="false" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/cutCropText" style="@style/Note" android:layout_marginTop="4dp" android:textSize="13sp" android:text="Whole picture" />
+                    <TextView style="@style/Label" android:text="Blur" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:orientation="horizontal">
+                        <Button android:id="@+id/btnCutBlur" style="@style/Btn" android:layout_weight="3" android:text="Add an area to blur" />
+                        <Button android:id="@+id/btnCutBlurClear" style="@style/Btn" android:layout_marginEnd="0dp" android:text="Clear" android:enabled="false" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/cutBlurText" style="@style/Note" android:layout_marginTop="4dp" android:textSize="13sp" android:text="Nothing is blurred. Hide names, the chat or a phone number before sharing." />
+                    </LinearLayout>
+                    <Button android:id="@+id/btnCutQueue" style="@style/BtnRed" android:layout_width="match_parent" android:layout_marginTop="12dp" android:layout_marginEnd="0dp" android:layout_weight="0" android:text="Add to queue" />
+                    <TextView android:id="@+id/cutMsg" style="@style/Note" android:layout_marginTop="10dp" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/joinCard" style="@style/Card">
+                    <TextView style="@style/H2" android:text="Stitch videos" />
+                    <TextView style="@style/Note" android:text="Put several videos together into one, in order, without gaps. Portrait and landscape videos are fitted into one shape, with black bars where needed. Bookmarks are kept." />
+                    <LinearLayout android:id="@+id/joinList" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="vertical" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
+                        <Button android:id="@+id/btnJoinAdd" style="@style/Btn" android:text="＋ Add videos" />
+                        <Button android:id="@+id/btnJoinClear" style="@style/Btn" android:layout_marginEnd="0dp" android:text="Clear" android:enabled="false" />
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/joinOpts" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                        <TextView style="@style/Label" android:text="Shape of the result" />
+                        <Spinner android:id="@+id/spJoinShape" android:layout_width="match_parent" android:layout_height="48dp" />
+                        <TextView style="@style/Label" android:text="Quality" />
+                        <Spinner android:id="@+id/spJoinQuality" android:layout_width="match_parent" android:layout_height="48dp" />
+                        <Button android:id="@+id/btnJoinQueue" style="@style/Btn" android:layout_width="match_parent" android:layout_marginTop="14dp" android:layout_marginEnd="0dp" android:layout_weight="0" android:text="Stitch and add to queue" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/joinMsg" style="@style/Note" android:layout_marginTop="10dp" />
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- ============ TOOL: CHANGE FORMAT ============ -->
+        <ScrollView android:id="@+id/tabConvert" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+                <LinearLayout style="@style/Card">
+                    <TextView style="@style/H2" android:text="Convert" />
+                    <TextView style="@style/Note" android:tag="tip" android:text="Change a file's format: save a video's sound as MP3, M4A or WAV, or turn MKV, WebM or MOV videos into MP4. Use Compress to make files smaller." />
+                    <TextView style="@style/Label" android:text="Convert to" />
+                    <Spinner android:id="@+id/spConvFmt" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <LinearLayout android:id="@+id/convKbpsRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                        <TextView style="@style/Label" android:text="Sound quality" />
+                        <Spinner android:id="@+id/spConvKbps" android:layout_width="match_parent" android:layout_height="48dp" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/convNote" style="@style/Note" android:layout_marginTop="6dp" android:textSize="13sp" />
+                    <Button android:id="@+id/btnConvPick" style="@style/BtnRed" android:layout_width="match_parent" android:layout_marginTop="14dp" android:layout_marginEnd="0dp" android:layout_weight="0" android:text="Choose files to convert" />
+                    <TextView android:id="@+id/convMsg" style="@style/Note" android:layout_marginTop="10dp" />
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- ============ TOOL: SOUND & SUBTITLES ============ -->
+        <ScrollView android:id="@+id/tabAudio" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+                <LinearLayout style="@style/Card">
+                    <TextView style="@style/H2" android:text="Merge" />
+                    <TextView style="@style/Note" android:tag="tip" android:text="Add music, a narration or another video's sound; burn in .srt, .vtt or .ass subtitles; or make a videoke video with karaoke lyrics and reduced vocals. To put several videos together, use Stitch videos at the bottom." />
+
+                    <TextView style="@style/Label" android:text="1. Video, or an MP3, M4A or WAV to turn into a video" />
+                    <Button android:id="@+id/btnAudVideo" style="@style/Btn" android:layout_width="match_parent" android:layout_marginTop="4dp" android:layout_marginEnd="0dp" android:layout_weight="0" android:text="Choose video or audio" />
+                    <TextView android:id="@+id/audVideoName" style="@style/Note" android:layout_marginTop="4dp" />
+                    <LinearLayout android:id="@+id/audSongOpts" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                        <TextView style="@style/Label" android:text="Background colour" />
+                        <Button android:id="@+id/btnSongBg" style="@style/Btn" android:layout_width="match_parent" android:layout_marginEnd="0dp" android:layout_weight="0" android:gravity="start|center_vertical" android:text="Choose colour" />
+                        <TextView style="@style/Label" android:text="Video size" />
+                        <Spinner android:id="@+id/spSongSize" android:layout_width="match_parent" android:layout_height="48dp" />
+                        <TextView style="@style/Label" android:text="Background pictures" />
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:orientation="horizontal">
+                            <Button android:id="@+id/btnSongPics" style="@style/Btn" android:layout_weight="3" android:text="Add pictures" />
+                            <Button android:id="@+id/btnSongPicsClear" style="@style/Btn" android:layout_marginEnd="0dp" android:text="Remove all" android:enabled="false" />
+                        </LinearLayout>
+                        <TextView android:id="@+id/songPicsName" style="@style/Note" android:layout_marginTop="4dp" />
+                        <LinearLayout android:id="@+id/audSlideOpts" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                            <TextView style="@style/Label" android:text="Change picture" />
+                            <Spinner android:id="@+id/spSlidePer" android:layout_width="match_parent" android:layout_height="48dp" />
+                            <TextView style="@style/Label" android:text="Transition" />
+                            <Spinner android:id="@+id/spSlideTrans" android:layout_width="match_parent" android:layout_height="48dp" />
+                            <CheckBox android:id="@+id/cbSlideZoom" android:layout_width="wrap_content" android:layout_height="48dp" android:text="Slow zoom" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout style="@style/Card">
+                    <TextView style="@style/H2" android:text="Sound" />
+                    <TextView style="@style/Label" android:text="2. Sound to add: audio file or another video" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:orientation="horizontal">
+                        <Button android:id="@+id/btnAudSound" style="@style/Btn" android:layout_weight="3" android:text="Choose sound" />
+                        <Button android:id="@+id/btnAudSoundClear" style="@style/Btn" android:layout_marginEnd="0dp" android:text="Remove" android:enabled="false" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/audSoundName" style="@style/Note" android:layout_marginTop="4dp" />
+                    <LinearLayout android:id="@+id/audSoundOpts" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                        <TextView style="@style/Label" android:text="How to add it" />
+                        <Spinner android:id="@+id/spAudMode" android:layout_width="match_parent" android:layout_height="48dp" />
+                        <TextView android:id="@+id/audSoundLabel" style="@style/Label" android:text="Added sound: 100%" />
+                        <SeekBar android:id="@+id/audSoundVol" android:layout_width="match_parent" android:layout_height="40dp" android:max="200" android:progress="100" />
+                        <TextView style="@style/Label" android:text="Start the added sound at, in minutes:seconds" />
+                        <EditText android:id="@+id/etAudStart" android:importantForAutofill="no" android:layout_width="match_parent" android:layout_height="48dp" android:inputType="time" android:text="0:00" />
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/audLenRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                        <TextView style="@style/Label" android:text="Length of the result" />
+                        <Spinner android:id="@+id/spAudLen" android:layout_width="match_parent" android:layout_height="48dp" />
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/audOrigRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                        <TextView android:id="@+id/audOrigLabel" style="@style/Label" android:text="Video's own sound: 100%" />
+                        <SeekBar android:id="@+id/audOrigVol" android:layout_width="match_parent" android:layout_height="40dp" android:max="150" android:progress="100" />
+                    </LinearLayout>
+                    <TextView style="@style/Label" android:text="Remove the singing voice for videoke" />
+                    <Spinner android:id="@+id/spVocal" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <LinearLayout android:id="@+id/audVocalStrRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                        <TextView style="@style/Label" android:text="How much voice to remove" />
+                        <Spinner android:id="@+id/spVocalStr" android:layout_width="match_parent" android:layout_height="48dp" />
+                    </LinearLayout>
+                    <TextView style="@style/Note" android:tag="tip" android:layout_marginTop="2dp" android:textSize="13sp" android:text="Removes the voice that sits in the middle of stereo music while keeping bass, drums and stereo instruments. Echo on the voice can't be removed completely; mono audio can't be changed." />
+                </LinearLayout>
+
+                <LinearLayout style="@style/Card">
+                    <TextView style="@style/H2" android:text="Subtitles" />
+                    <TextView style="@style/Label" android:text="3. Subtitle file: .srt, .vtt, .ass or .ssa" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:orientation="horizontal">
+                        <Button android:id="@+id/btnAudSubs" style="@style/Btn" android:layout_weight="3" android:text="Choose subtitles" />
+                        <Button android:id="@+id/btnAudSubsClear" style="@style/Btn" android:layout_marginEnd="0dp" android:text="Remove" android:enabled="false" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/audSubsName" style="@style/Note" android:layout_marginTop="4dp" />
+                    <Button android:id="@+id/btnKaraToggle" style="@style/Btn" android:layout_width="match_parent" android:layout_marginTop="16dp" android:layout_marginEnd="0dp" android:layout_weight="0" android:text="Karaoke from song lyrics (optional) ▾" />
+                    <LinearLayout android:id="@+id/karaBox" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                        <TextView style="@style/Note" android:textSize="13sp" android:text="Have a song's lyrics? This makes subtitles where each word lights up as it's sung. You need two files:" />
+                        <TextView style="@style/Label" android:layout_marginTop="10dp" android:text="a. The lyrics" />
+                        <TextView style="@style/Note" android:textSize="13sp" android:text="A text file (.txt or .lrc) with one sung line per line." />
+                        <Button android:id="@+id/btnKaraLyr" style="@style/Btn" android:layout_width="match_parent" android:layout_marginTop="4dp" android:layout_marginEnd="0dp" android:layout_weight="0" android:text="Choose the lyrics" />
+                        <TextView style="@style/Label" android:layout_marginTop="10dp" android:text="b. The song's timing" />
+                        <TextView style="@style/Note" android:textSize="13sp" android:text="A transcript of the same song (.srt). No transcript yet? Make one in Transcripts &amp; translation first. Misheard words are fine." />
+                        <Button android:id="@+id/btnKaraSrt" style="@style/Btn" android:layout_width="match_parent" android:layout_marginTop="4dp" android:layout_marginEnd="0dp" android:layout_weight="0" android:text="Choose the transcript" />
+                        <TextView android:id="@+id/karaNames" style="@style/Note" android:layout_marginTop="8dp" android:textSize="13sp" android:text="Nothing chosen yet." />
+                        <Button android:id="@+id/btnKaraMake" style="@style/Btn" android:layout_width="match_parent" android:layout_marginTop="6dp" android:layout_marginEnd="0dp" android:layout_weight="0" android:enabled="false" android:text="Make karaoke subtitles" />
+                        <TextView android:id="@+id/karaMsg" style="@style/Note" android:layout_marginTop="6dp" />
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/audSubOpts" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                        <TextView style="@style/Label" android:text="Move subtitles by seconds: 1.5 later, -0.5 earlier" />
+                        <EditText android:id="@+id/etSubShift" android:importantForAutofill="no" android:layout_width="match_parent" android:layout_height="48dp" android:inputType="numberSigned|numberDecimal" android:text="0" />
+                        <LinearLayout android:id="@+id/audSrtOpts" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                            <TextView style="@style/Label" android:text="Text size" />
+                            <Spinner android:id="@+id/spSubSize" android:layout_width="match_parent" android:layout_height="48dp" />
+                            <Button android:id="@+id/btnSubColor" style="@style/Btn" android:layout_width="match_parent" android:layout_marginTop="6dp" android:layout_marginEnd="0dp" android:layout_weight="0" android:gravity="start|center_vertical" android:text="Text colour" />
+                            <CheckBox android:id="@+id/cbSubBox" android:layout_width="wrap_content" android:layout_height="48dp" android:text="Dark box behind the text" />
+                        </LinearLayout>
+                        <TextView style="@style/Label" android:text="Position on the screen" />
+                        <Spinner android:id="@+id/spSubPos" android:layout_width="match_parent" android:layout_height="48dp" />
+                        <TextView style="@style/Label" android:text="When lines overlap" />
+                        <Spinner android:id="@+id/spSubStack" android:layout_width="match_parent" android:layout_height="48dp" />
+                        <TextView android:id="@+id/audAssNote" style="@style/Note" android:layout_marginTop="6dp" android:textSize="13sp" android:text="This .ass file uses its own fonts, colours and positions." android:visibility="gone" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout android:id="@+id/audPreviewCard" style="@style/Card" android:visibility="gone">
+                    <TextView style="@style/H2" android:text="Preview" />
+                    <FrameLayout android:layout_width="match_parent" android:layout_height="210dp" android:background="#FF000000">
+                        <ImageView android:id="@+id/audPreview" android:contentDescription="Preview of the result with sound and subtitles" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" />
+                    </FrameLayout>
+                    <SeekBar android:id="@+id/audPreviewSeek" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginTop="6dp" />
+                    <TextView android:id="@+id/audPreviewTime" style="@style/Note" android:gravity="center" android:text="0:00" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/Card">
+                    <TextView style="@style/Label" android:layout_marginTop="0dp" android:text="Quality" />
+                    <Spinner android:id="@+id/spAudQuality" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <Button android:id="@+id/btnAudQueue" style="@style/BtnRed" android:layout_width="match_parent" android:layout_marginTop="14dp" android:layout_marginEnd="0dp" android:layout_weight="0" android:text="Add to queue" />
+                    <TextView android:id="@+id/audMsg" style="@style/Note" android:layout_marginTop="10dp" />
+                </LinearLayout>
+
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- ============ TOOLS: the list of tools ============ -->
+        <ScrollView android:id="@+id/tabToolList" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+                <LinearLayout style="@style/Card">
+                    <TextView style="@style/H2" android:text="Tools" />
+                    <TextView style="@style/Note" android:text="What would you like to do? Each tool works on videos and files you already have." />
+                    <LinearLayout android:id="@+id/tileCompress" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:background="@drawable/tile" android:clickable="true" android:focusable="true" android:orientation="horizontal" android:gravity="center_vertical" android:padding="14dp">
+                        <ImageView android:layout_width="48dp" android:layout_height="48dp" android:layout_marginEnd="14dp" android:background="@drawable/icon_tile" android:padding="12dp" android:src="@drawable/ic_compress" android:tag="tint:red" android:importantForAccessibility="no" />
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Compress" android:textColor="@color/ink" android:textSize="17sp" android:textStyle="bold" />
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Make lectures a fraction of their size, to keep or share" android:textColor="@color/mute" android:textSize="13sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/tileEdit" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:background="@drawable/tile" android:clickable="true" android:focusable="true" android:orientation="horizontal" android:gravity="center_vertical" android:padding="14dp">
+                        <ImageView android:layout_width="48dp" android:layout_height="48dp" android:layout_marginEnd="14dp" android:background="@drawable/icon_tile" android:padding="12dp" android:src="@drawable/ic_cut" android:tag="tint:red" android:importantForAccessibility="no" />
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Edit videos" android:textColor="@color/ink" android:textSize="17sp" android:textStyle="bold" />
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Cut out breaks and silences, keep the bookmarked moments, stitch videos together" android:textColor="@color/mute" android:textSize="13sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/tileText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:background="@drawable/tile" android:clickable="true" android:focusable="true" android:orientation="horizontal" android:gravity="center_vertical" android:padding="14dp">
+                        <ImageView android:layout_width="48dp" android:layout_height="48dp" android:layout_marginEnd="14dp" android:background="@drawable/icon_tile" android:padding="12dp" android:src="@drawable/ic_file_text" android:tag="tint:red" android:importantForAccessibility="no" />
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Transcripts &amp; translation" android:textColor="@color/ink" android:textSize="17sp" android:textStyle="bold" />
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Write down what was said, offline, and translate subtitles" android:textColor="@color/mute" android:textSize="13sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/tileSlides" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:background="@drawable/tile" android:clickable="true" android:focusable="true" android:orientation="horizontal" android:gravity="center_vertical" android:padding="14dp">
+                        <ImageView android:layout_width="48dp" android:layout_height="48dp" android:layout_marginEnd="14dp" android:background="@drawable/icon_tile" android:padding="12dp" android:src="@drawable/ic_image" android:tag="tint:red" android:importantForAccessibility="no" />
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Slides &amp; handouts" android:textColor="@color/ink" android:textSize="17sp" android:textStyle="bold" />
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Each slide once as a PDF, or a handout with what was said under each slide" android:textColor="@color/mute" android:textSize="13sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/tileStudy" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:background="@drawable/tile" android:clickable="true" android:focusable="true" android:orientation="horizontal" android:gravity="center_vertical" android:padding="14dp">
+                        <ImageView android:layout_width="48dp" android:layout_height="48dp" android:layout_marginEnd="14dp" android:background="@drawable/icon_tile" android:padding="12dp" android:src="@drawable/ic_school" android:tag="tint:red" android:importantForAccessibility="no" />
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Study notes (AI)" android:textColor="@color/ink" android:textSize="17sp" android:textStyle="bold" />
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="A summary, key terms and flashcards from a transcript, made on this phone" android:textColor="@color/mute" android:textSize="13sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/tileSound" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:background="@drawable/tile" android:clickable="true" android:focusable="true" android:orientation="horizontal" android:gravity="center_vertical" android:padding="14dp">
+                        <ImageView android:layout_width="48dp" android:layout_height="48dp" android:layout_marginEnd="14dp" android:background="@drawable/icon_tile" android:padding="12dp" android:src="@drawable/ic_file_audio" android:tag="tint:red" android:importantForAccessibility="no" />
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Sound &amp; subtitles" android:textColor="@color/ink" android:textSize="17sp" android:textStyle="bold" />
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Add music, a voice or subtitles to a video; karaoke from lyrics" android:textColor="@color/mute" android:textSize="13sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/tileFormat" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:background="@drawable/tile" android:clickable="true" android:focusable="true" android:orientation="horizontal" android:gravity="center_vertical" android:padding="14dp">
+                        <ImageView android:layout_width="48dp" android:layout_height="48dp" android:layout_marginEnd="14dp" android:background="@drawable/icon_tile" android:padding="12dp" android:src="@drawable/ic_convert" android:tag="tint:red" android:importantForAccessibility="no" />
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Change format" android:textColor="@color/ink" android:textSize="17sp" android:textStyle="bold" />
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Video to MP3, MKV or MOV to MP4, MIDI music to sound" android:textColor="@color/mute" android:textSize="13sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                    <TextView style="@style/Note" android:layout_marginTop="14dp" android:text="Looking for a word the speaker said? Search spoken text in the Library." />
+                    <Button android:id="@+id/btnToolsSaid" style="@style/Btn" android:layout_width="match_parent" android:layout_marginTop="6dp" android:layout_marginEnd="0dp" android:layout_weight="0" android:text="Search spoken text" />
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- ============ TOOL: TRANSCRIPTS & TRANSLATION ============ -->
+        <ScrollView android:id="@+id/tabText" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+                <LinearLayout style="@style/Card">
+                    <TextView style="@style/H2" android:text="Transcript &amp; subtitles" />
+                    <TextView style="@style/Note" android:tag="tip" android:text="Writes down what is said in a video or audio file, offline. You get a text file with times and a subtitle file to add to the video in Merge." />
+                    <TextView style="@style/Label" android:text="Language spoken" />
+                    <Spinner android:id="@+id/spSttLang" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <LinearLayout android:id="@+id/sttModelBox" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                        <TextView style="@style/Label" android:text="Whisper model" />
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                            <Spinner android:id="@+id/spSttModel" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" />
+                            <Button android:id="@+id/btnSttPacks" style="@style/Btn" android:layout_marginEnd="0dp" android:layout_width="wrap_content" android:minWidth="96dp" android:paddingStart="16dp" android:paddingEnd="16dp" android:layout_weight="0" android:text="Packs" />
+                        </LinearLayout>
+                    </LinearLayout>
+                    <TextView android:id="@+id/sttNote" style="@style/Note" android:layout_marginTop="6dp" android:textSize="13sp" />
+                    <TextView style="@style/Label" android:text="Words to expect (optional)" />
+                    <EditText android:id="@+id/etSttWords" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="e.g. Dr. Castuera, photosynthesis, supply and demand" android:inputType="text" android:importantForAutofill="no" />
+                    <TextView style="@style/Note" android:textSize="13sp" android:text="Names and terms the speaker will say, separated by commas. They're spelled right more often." />
+                    <TextView style="@style/Label" android:text="Subject" android:labelFor="@id/spSttSubject" />
+                    <Spinner android:id="@+id/spSttSubject" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <TextView style="@style/Note" android:textSize="13sp" android:text="Gives the speech recognition the subject's terms, so they're spelled right more often." />
+                    <CheckBox android:id="@+id/cbSttSlides" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:checked="true" android:text="Read the slides for words to expect" />
+                    <TextView android:id="@+id/sttPartText" style="@style/Note" android:layout_marginTop="4dp" android:textSize="13sp" android:visibility="gone" />
+                    <Button android:id="@+id/btnSttParts" style="@style/Btn" android:layout_width="match_parent" android:layout_marginTop="4dp" android:layout_marginEnd="0dp" android:layout_weight="0" android:text="Start over instead" android:visibility="gone" />
+                    <TextView android:id="@+id/sttFixText" style="@style/Note" android:layout_marginTop="4dp" android:textSize="13sp" />
+                    <Button android:id="@+id/btnSttFixes" style="@style/Btn" android:layout_width="match_parent" android:layout_marginTop="4dp" android:layout_marginEnd="0dp" android:layout_weight="0" android:text="Saved corrections" android:visibility="gone" />
+                    <CheckBox android:id="@+id/cbSttBurn" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Also make a copy of the video with the subtitles" />
+                    <TextView style="@style/Note" android:tag="tip" android:textSize="13sp" android:text="The subtitles are drawn into the picture, so they show in every player. They use the subtitle style chosen under Sound &amp; subtitles. Audio files get a transcript only." />
+                    <Button android:id="@+id/btnSttPick" style="@style/Btn" android:layout_width="match_parent" android:layout_marginTop="14dp" android:layout_marginEnd="0dp" android:layout_weight="0" android:text="Choose videos or audio" />
+                    <TextView android:id="@+id/sttMsg" style="@style/Note" android:layout_marginTop="10dp" />
+                </LinearLayout>
+                <LinearLayout style="@style/Card">
+                    <TextView style="@style/H2" android:text="Translate subtitles" />
+                    <TextView style="@style/Note" android:tag="tip" android:text="Turns a subtitle file into another language, keeping every time. For example Japanese → English, or English → Filipino. Each language is downloaded once (about 30 MB); after that it works offline. Check important lines: machine translation can get meanings wrong." />
+                    <TextView style="@style/Label" android:text="From" />
+                    <Spinner android:id="@+id/spTrFrom" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <TextView style="@style/Label" android:text="To" />
+                    <Spinner android:id="@+id/spTrTo" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <Button android:id="@+id/btnTrPick" style="@style/Btn" android:layout_width="match_parent" android:layout_marginTop="14dp" android:layout_marginEnd="0dp" android:layout_weight="0" android:text="Choose subtitle files" />
+                    <TextView android:id="@+id/trMsg" style="@style/Note" android:layout_marginTop="10dp" />
+                </LinearLayout>
+                <LinearLayout style="@style/Card">
+                    <TextView style="@style/H2" android:text="Search spoken text" />
+                    <TextView style="@style/Note" android:text="Find a word or phrase in all your lectures' transcripts and jump to that moment in the video." />
+                    <Button android:id="@+id/btnTextSaid" style="@style/Btn" android:layout_width="match_parent" android:layout_marginTop="10dp" android:layout_marginEnd="0dp" android:layout_weight="0" android:text="Search in the Library" />
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- ============ TOOL: SLIDES & HANDOUTS ============ -->
+        <ScrollView android:id="@+id/tabSlides" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+                <LinearLayout style="@style/Card">
+                    <TextView style="@style/H2" android:text="Slide creator" />
+                    <TextView style="@style/Note" android:tag="tip" android:text="Save each slide of a lecture once, as one PDF or as JPG pictures. Or make a contact sheet: one picture with a grid of frames and their times, to see a whole video at a glance." />
+                    <TextView style="@style/Label" android:text="What to make" />
+                    <Spinner android:id="@+id/spPicMode" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <LinearLayout android:id="@+id/picSlidesRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                        <TextView style="@style/Label" android:text="Save slides as" />
+                        <Spinner android:id="@+id/spPicFmt" android:layout_width="match_parent" android:layout_height="48dp" />
+                        <TextView style="@style/Label" android:text="Count as a new slide" />
+                        <Spinner android:id="@+id/spPicSens" android:layout_width="match_parent" android:layout_height="48dp" />
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/picGridRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                        <TextView style="@style/Label" android:text="Grid" />
+                        <Spinner android:id="@+id/spPicGrid" android:layout_width="match_parent" android:layout_height="48dp" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/picNote" style="@style/Note" android:layout_marginTop="6dp" android:textSize="13sp" />
+                    <Button android:id="@+id/btnPicsPick" style="@style/Btn" android:layout_width="match_parent" android:layout_marginTop="14dp" android:layout_marginEnd="0dp" android:layout_weight="0" android:text="Choose videos" />
+                    <TextView android:id="@+id/picMsg" style="@style/Note" android:layout_marginTop="10dp" />
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+        <ScrollView android:id="@+id/tabStudy" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+                <LinearLayout style="@style/Card">
+                    <TextView style="@style/H2" android:text="Study notes (AI)" />
+                    <TextView style="@style/Note" android:text="Choose a transcript (made under Transcripts &amp; translation) and you get a notes file with a summary, the key points, the terms the lecturer explained and flashcards, plus the flashcards as a file for Anki. Everything stays on this phone: no internet is needed after the one-time download." />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:background="@drawable/notice" android:orientation="vertical" android:padding="12dp">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Check before you study from them" android:textColor="@color/ink" android:textStyle="bold" />
+                        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textColor="@color/ink" android:textSize="14sp" android:text="• The AI can leave things out, mix things up or get facts wrong, especially numbers, doses, values and names.\n• It only uses the transcript: if the transcript misheard a word, the notes may repeat it. Better transcripts (Subject, words to expect) give better notes.\n• It's a study aid, not medical advice. Compare the notes with the lecture, the slides and your references." />
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:background="@drawable/notice_plain" android:orientation="vertical" android:padding="12dp">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="What your phone needs" android:textColor="@color/ink" android:textStyle="bold" />
+                        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textColor="@color/ink" android:textSize="14sp" android:text="• Light model (Gemma 4 E2B, 2.8 GB download): 8 GB of memory (RAM) or more, and 4 GB of free space.\n• Better model (Gemma 4 E4B, 4.6 GB download): 12 GB of memory (RAM) or more, and 6 GB of free space.\n• A phone from about 2019 or newer (Android 10 or newer). Graphics chips aren't used: on phones they aren't reliable with these models yet.\n• It takes roughly 15 to 45 minutes per hour of lecture on a recent phone, and longer on older ones. Keep the phone charging: it gets warm while it works.\n• Close other apps if it stops for lack of memory." />
+                        <TextView android:id="@+id/aiThisPhone" style="@style/Note" android:layout_marginTop="6dp" android:textSize="13sp" />
+                    </LinearLayout>
+                    <TextView style="@style/Label" android:text="AI model" />
+                    <Spinner android:id="@+id/spAiModel" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <TextView android:id="@+id/aiPackText" style="@style/Note" android:layout_marginTop="4dp" android:textSize="13sp" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                        <Button android:id="@+id/btnAiGet" style="@style/Btn" android:layout_width="0dp" android:layout_weight="1" android:text="Download" android:visibility="gone" />
+                        <Button android:id="@+id/btnAiStop" style="@style/Btn" android:layout_width="0dp" android:layout_weight="1" android:text="Stop download" android:visibility="gone" />
+                        <Button android:id="@+id/btnAiDel" style="@style/Btn" android:layout_width="0dp" android:layout_marginEnd="0dp" android:layout_weight="1" android:text="Remove model" android:visibility="gone" />
+                    </LinearLayout>
+                    <TextView style="@style/Label" android:text="Write the notes in" />
+                    <Spinner android:id="@+id/spAiLang" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <CheckBox android:id="@+id/cbAiAnki" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:checked="true" android:text="Also save the flashcards for Anki" />
+                    <Button android:id="@+id/btnAiPick" style="@style/Btn" android:layout_width="match_parent" android:layout_marginTop="14dp" android:layout_marginEnd="0dp" android:layout_weight="0" android:text="Choose transcripts" />
+                    <TextView android:id="@+id/aiMsg" style="@style/Note" android:layout_marginTop="10dp" />
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- ============ TAB: LIBRARY ============ -->
+        <ScrollView android:id="@+id/tabLibrary" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+                <LinearLayout style="@style/Card">
+                    <!-- Library  (i)                       (refresh) -->
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                        <TextView style="@style/H1" android:text="Library" />
+                        <ImageButton android:id="@+id/btnLibInfo" style="@style/RoundBtn" android:layout_width="40dp" android:layout_height="40dp" android:layout_marginStart="10dp" android:padding="9dp" android:src="@drawable/ic_info" android:contentDescription="About the Library" android:tooltipText="About the Library" />
+                        <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+                        <ImageButton android:id="@+id/btnLibRefresh" style="@style/RoundBtn" android:src="@drawable/ic_refresh" android:contentDescription="Refresh" android:tooltipText="Refresh" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/libWhere" style="@style/Note" android:visibility="gone" />
+                    <!-- search box: the field, then "Search in: Names | Spoken text" -->
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:background="@drawable/field" android:orientation="vertical">
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="16dp" android:paddingEnd="6dp">
+                            <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_search" android:tag="tint:mute" android:importantForAccessibility="no" />
+                            <EditText android:id="@+id/etLibFind" android:layout_width="0dp" android:layout_height="54dp" android:layout_weight="1" android:paddingStart="12dp" android:paddingEnd="8dp" android:background="@null" android:hint="Search by file name" android:textColorHint="@color/mute" android:textSize="16sp" android:imeOptions="actionSearch" android:inputType="text" android:importantForAutofill="no" />
+                            <Button android:id="@+id/btnLibSay" style="@style/BtnRed" android:layout_width="wrap_content" android:layout_height="40dp" android:layout_weight="0" android:layout_marginEnd="0dp" android:minWidth="84dp" android:paddingStart="14dp" android:paddingEnd="14dp" android:textSize="14sp" android:text="Search" android:visibility="gone" />
+                        </LinearLayout>
+                        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/line" />
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="16dp" android:paddingTop="8dp" android:paddingEnd="8dp" android:paddingBottom="8dp">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Search in:" android:textColor="@color/mute" android:textSize="14sp" />
+                            <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+                            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/seg_box" android:orientation="horizontal" android:padding="3dp">
+                                <TextView android:id="@+id/libModeName" style="@style/SegPill" android:text="Names" />
+                                <TextView android:id="@+id/libModeSaid" style="@style/SegPill" android:text="Spoken text" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+                    <!-- folder drop-down: icon, name, count, chevron -->
+                    <LinearLayout android:id="@+id/libFolderBtn" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:background="@drawable/field" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:minHeight="56dp" android:orientation="horizontal" android:paddingStart="16dp" android:paddingEnd="16dp">
+                        <ImageView android:id="@+id/libFolderIcon" android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_folder" android:tag="tint:red" android:importantForAccessibility="no" />
+                        <TextView android:id="@+id/libFolderName" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:ellipsize="end" android:maxLines="1" android:textColor="@color/ink" android:textSize="16sp" android:textStyle="bold" />
+                        <TextView android:id="@+id/libFolderCount" style="@style/BadgeRed" android:layout_marginStart="10dp" />
+                        <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+                        <ImageView android:id="@+id/libFolderChevron" android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_down" android:tag="tint:mute" android:importantForAccessibility="no" />
+                    </LinearLayout>
+                    <!-- sort, and how many are shown -->
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:gravity="center_vertical" android:orientation="horizontal">
+                        <TextView android:id="@+id/libSortBtn" android:layout_width="wrap_content" android:layout_height="48dp" android:background="?android:attr/selectableItemBackground" android:drawableEnd="@drawable/ic_sort" android:drawablePadding="4dp" android:gravity="center_vertical" android:paddingEnd="6dp" android:textColor="@color/ink" android:textSize="15sp" android:textStyle="bold" />
+                        <TextView android:id="@+id/libSubjectBtn" android:layout_width="wrap_content" android:layout_height="48dp" android:layout_marginStart="10dp" android:background="?android:attr/selectableItemBackground" android:drawableEnd="@drawable/ic_down" android:drawablePadding="2dp" android:gravity="center_vertical" android:maxWidth="150dp" android:ellipsize="end" android:maxLines="1" android:paddingEnd="6dp" android:textColor="@color/ink" android:textSize="15sp" android:textStyle="bold" android:visibility="gone" android:contentDescription="Subject" />
+                        <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+                        <TextView android:id="@+id/libShowing" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/mute" android:textSize="14sp" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/libMsg" style="@style/Note" android:layout_marginTop="4dp" />
+                    <TextView android:id="@+id/libSayMsg" style="@style/Note" android:layout_marginTop="6dp" android:visibility="gone" />
+                    <LinearLayout android:id="@+id/libSayList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone" />
+                    <LinearLayout android:id="@+id/libList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- ============ TAB: QUEUE ============ -->
+        <ScrollView android:id="@+id/tabQueue" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+                <LinearLayout style="@style/Card">
+                    <TextView style="@style/H2" android:text="Queue" />
+                    <TextView style="@style/Note" android:tag="tip" android:text="Files are processed in the background, also when you leave the app or turn off the screen. Change where results are saved, file names and how many jobs run at once in Settings." />
+                    <LinearLayout android:id="@+id/queueEmpty" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="vertical">
+                        <TextView style="@style/Note" android:text="Nothing here yet. Files you compress, convert, cut or merge wait here and are made in the background, even when you leave the app." />
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="horizontal">
+                            <Button android:id="@+id/qGoRecord" style="@style/Btn" android:text="Record a lecture" />
+                            <Button android:id="@+id/qGoTools" style="@style/Btn" android:layout_marginEnd="0dp" android:text="Compress a video" />
+                        </LinearLayout>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/queueList" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="vertical" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="horizontal">
+                        <Button android:id="@+id/btnClear" style="@style/Btn" android:text="Clear finished" android:enabled="false" />
+                        <Button android:id="@+id/btnCancelAll" style="@style/Btn" android:layout_marginEnd="0dp" android:text="Cancel all" android:enabled="false" />
+                    </LinearLayout>
+                </LinearLayout>
+
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- ============ SETTINGS (⚙ in the header) ============ -->
+        <ScrollView android:id="@+id/tabSettings" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+                <LinearLayout style="@style/Card">
+                    <TextView style="@style/H2" android:text="Save location" />
+                    <TextView android:id="@+id/destText" style="@style/Note" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="horizontal">
+                        <Button android:id="@+id/btnDestPick" style="@style/Btn" android:text="Choose folder…" />
+                        <Button android:id="@+id/btnDestDefault" style="@style/Btn" android:layout_marginEnd="0dp" android:text="Use default" />
+                    </LinearLayout>
+                    <CheckBox android:id="@+id/cbSortFolders" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:checked="true" android:text="Sort files into folders by type: Recordings, Videos, Audio, Pictures, PDFs and Transcripts" />
+                    <TextView style="@style/Note" android:tag="tip" android:layout_marginTop="8dp" android:textSize="13sp" android:text="Any folder can be used, including an SD card or a USB drive. Screen recordings have their own location, below." />
+                </LinearLayout>
+                <LinearLayout style="@style/Card">
+                    <TextView style="@style/H2" android:text="Recordings location" />
+                    <TextView android:id="@+id/recDestText" style="@style/Note" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="horizontal">
+                        <Button android:id="@+id/btnRecDestPick" style="@style/Btn" android:text="Choose folder…" />
+                        <Button android:id="@+id/btnRecDestDefault" style="@style/Btn" android:layout_marginEnd="0dp" android:text="Use default" />
+                    </LinearLayout>
+                    <TextView style="@style/Note" android:tag="tip" android:layout_marginTop="8dp" android:textSize="13sp" android:text="Screen and sound recordings, their notes and recordings stitched together after turning the phone are saved straight into this folder. If it isn’t available, they are saved in Documents › LecCamPlusUltra › Recordings instead." />
+                </LinearLayout>
+                <LinearLayout style="@style/Card">
+                    <TextView style="@style/H2" android:text="File names" />
+                    <EditText android:id="@+id/etNameTpl" android:importantForAutofill="no" android:layout_width="match_parent" android:layout_height="48dp" android:hint="Default name" android:inputType="text" android:singleLine="true" />
+                    <TextView style="@style/Note" android:tag="tip" android:textSize="13sp" android:text="Leave this empty to use the default names, such as “Week 3 class (compressed).mp4”. To use a pattern, combine these fields: {name} for the original name, {what} for the action, such as compressed or cut, {date} and {time}. Example: “{date} {name}” gives “2026-11-24 Week 3 class.mp4”." />
+                    <TextView android:id="@+id/nameTplNote" style="@style/Note" android:textSize="13sp" />
+                </LinearLayout>
+                <LinearLayout style="@style/Card">
+                    <TextView style="@style/H2" android:text="Queue" />
+                    <TextView style="@style/Label" android:text="Jobs at the same time" />
+                    <Spinner android:id="@+id/spParallel" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <TextView style="@style/Note" android:tag="tip" android:textSize="13sp" android:text="Running two or three jobs at once finishes a batch sooner on most phones. Transcripts always run on their own." />
+                </LinearLayout>
+                <LinearLayout style="@style/Card">
+                    <TextView style="@style/H2" android:text="Display" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Help text under options" android:textColor="@color/ink" android:textSize="15sp" />
+                        <Button android:id="@+id/btnTips" style="@style/Btn" android:layout_marginEnd="0dp" android:layout_width="wrap_content" android:minWidth="96dp" android:paddingStart="16dp" android:paddingEnd="16dp" android:layout_weight="0" android:text="Off" />
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center_vertical" android:orientation="horizontal">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Introduction tour" android:textColor="@color/ink" android:textSize="15sp" />
+                        <Button android:id="@+id/btnTour" style="@style/Btn" android:layout_marginEnd="0dp" android:layout_width="wrap_content" android:minWidth="96dp" android:paddingStart="16dp" android:paddingEnd="16dp" android:layout_weight="0" android:text="Show" />
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/themeRow" android:layout_marginTop="8dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Appearance" android:textColor="@color/ink" android:textSize="15sp" />
+                        <Button android:id="@+id/btnTheme" style="@style/Btn" android:layout_marginEnd="0dp" android:layout_width="wrap_content" android:minWidth="96dp" android:paddingStart="16dp" android:paddingEnd="16dp" android:layout_weight="0" android:text="Automatic" />
+                    </LinearLayout>
+                </LinearLayout>
+                <LinearLayout style="@style/Card">
+                    <TextView style="@style/H2" android:text="About" />
+                    <TextView android:id="@+id/aboutText" style="@style/Note" android:text="Lecture Cam Plus Ultra records, compresses, edits and transcribes lectures, entirely on this device. Built by Claude, Anthropic's AI. This is a test version: please report any problems." />
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- pop-ups such as "… is ready" -->
+        <LinearLayout
+            android:id="@+id/toastBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:orientation="vertical"
+            android:padding="12dp" />
+    </FrameLayout>
+
+    <!-- ============ TAB BAR ============ -->
+    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/line" />
+    <LinearLayout
+        android:id="@+id/tabBar"
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:background="@color/card"
+        android:orientation="horizontal">
+        <TextView android:id="@+id/tab0" style="@style/Tab" android:drawableTop="@drawable/ic_tab_record" android:text="Record" />
+        <TextView android:id="@+id/tabTools" style="@style/Tab" android:drawableTop="@drawable/ic_tab_tools" android:text="Tools" />
+        <TextView android:id="@+id/tabLib" style="@style/Tab" android:drawableTop="@drawable/ic_tab_library" android:text="Library" />
+        <TextView android:id="@+id/tab4" style="@style/Tab" android:drawableTop="@drawable/ic_tab_queue" android:text="Queue" />
+    </LinearLayout>
+</LinearLayout>

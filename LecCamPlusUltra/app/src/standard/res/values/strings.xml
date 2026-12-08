@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The lightweight app's name, so it can be told apart from "LCPUltra + Whisper model" when both are installed. -->
+<resources>
+    <string name="app_name">LecCamPlusUltra Lite</string>
+</resources>

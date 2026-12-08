@@ -1,0 +1,6 @@
+<!-- a pressed red button turns dark red and fades back, so a quick tap is seen -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android" android:exitFadeDuration="400">
+    <item android:state_enabled="false"><shape><solid android:color="@color/redDisabled" /><corners android:radius="14dp" /></shape></item>
+    <item android:state_pressed="true"><shape><solid android:color="@color/redPressed" /><corners android:radius="14dp" /><stroke android:width="2dp" android:color="@color/ink" /></shape></item>
+    <item><shape><solid android:color="@color/redFill" /><corners android:radius="14dp" /></shape></item>
+</selector>

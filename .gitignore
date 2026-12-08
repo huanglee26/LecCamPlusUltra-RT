@@ -1,0 +1,25 @@
+# build output
+build/
+out/
+bin/
+obj/
+.gradle/
+local.properties
+*.apk
+*.exe
+
+# downloaded during the build
+windows/lame.all.js
+
+# editors / OS
+.idea/
+.vs/
+.DS_Store
+Thumbs.db
+
+# made in CI for the Whisper APK
+LecCamPlusUltra/whisper/jniLibs/
+LecCamPlusUltra/whisper/assets/
+# the phone signing key never goes in this public repository
+*.keystore
+*.jks

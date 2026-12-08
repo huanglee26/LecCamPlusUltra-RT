@@ -1,0 +1,90 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.lecturerecorder.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.leccamplusultra.app'   // its own app: installs next to the original Lecture Cam +, never over it
+        minSdk 29          // Android 10+: needed for recording phone audio
+        targetSdk 34
+        versionCode 46
+        versionName '1.9.1'
+    }
+
+    signingConfigs {
+        // A fixed key so new builds install over old ones. The key is NOT in this public repository:
+        // GitHub puts it in place from the repository's secrets (LCP_KEYSTORE_B64, LCP_KEY_PASSWORD) when it builds.
+        release {
+            storeFile file('lecture-recorder.keystore')
+            storePassword System.getenv('LCP_KEY_PASSWORD') ?: ''
+            keyAlias 'lecturerecorder'
+            keyPassword System.getenv('LCP_KEY_PASSWORD') ?: ''
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+        textReport true
+        checkDependencies false
+    }
+
+    androidResources {
+        noCompress 'bin'   // the Whisper model is read straight from the APK
+    }
+
+    // Two editions of the same app (same name and signature, so either installs over the other):
+    //  standard: the normal, small app; online only to download a translation language when asked (ML Kit).
+    //  whisper:  "LCPUltra + Whisper model": adds Whisper for Filipino/Taglish transcripts and downloadable model packs.
+    //            Its native code and model come from LecCamPlusUltra/whisper, made in CI (build-apk.yml).
+    flavorDimensions 'edition'
+    productFlavors {
+        standard {
+            dimension 'edition'
+            applicationIdSuffix '.lite'   // from v1.7.0 a separate app (com.leccamplusultra.app.lite), so it never replaces the Whisper one
+            ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }   // phones and tablets: leaves out ML Kit's x86 copies (emulators, Chromebooks)
+        }
+        whisper {
+            dimension 'edition'
+            ndk { abiFilters 'arm64-v8a' }
+        }
+    }
+    sourceSets {
+        whisper {
+            jniLibs.srcDirs += ['../whisper/jniLibs']
+            jniLibs.srcDirs += ['../ai/jniLibs']   // the study notes AI (liblcpai.so)
+            assets.srcDirs += ['../whisper/assets']
+        }
+    }
+    packaging {
+        jniLibs { useLegacyPackaging true }   // Whisper: unpacked on the phone, so the fastest CPU code can be picked at run time
+    }
+}
+
+dependencies {
+    def media3 = '1.4.1'
+    implementation "androidx.media3:media3-transformer:$media3"
+    implementation "androidx.media3:media3-effect:$media3"
+    implementation "androidx.media3:media3-common:$media3"
+    // MP3 encoder (Java port of LAME, LGPL-2.1) for "Convert → MP3"; works offline, packed into the APK
+    implementation 'de.sciss:jump3r:1.0.5'
+    // Translate subtitles: Google ML Kit on-device translation; each language (about 30 MB) is downloaded once, then works offline
+    implementation 'com.google.mlkit:translate:17.0.3'
+    // Words to expect from the slides: text recognition through Google Play services (its model isn't in the APK)
+    implementation 'com.google.android.gms:play-services-mlkit-text-recognition:19.0.1'
+}

@@ -1,0 +1,181 @@
+name: Build APK (LecCamPlusUltra)
+
+on:
+  push:
+    paths:
+      - 'LecCamPlusUltra/**'
+      - '.github/workflows/build-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    working-directory: LecCamPlusUltra
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Put the signing key in place (from the repository's secrets; it isn't in the code)
+        env:
+          KS: ${{ secrets.LCP_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KS" ]; then echo "::error::The LCP_KEYSTORE_B64 secret is missing (Settings › Secrets and variables › Actions)"; exit 1; fi
+          echo "$KS" | base64 -d > app/lecture-recorder.keystore
+
+      - name: Build the APK
+        env:
+          LCP_KEY_PASSWORD: ${{ secrets.LCP_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleStandardRelease --no-daemon --stacktrace
+
+      - name: Rename
+        run: cp app/build/outputs/apk/standard/release/app-standard-release.apk LecCamPlusUltra.apk
+
+      - name: Keep APK as a build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LecCamPlusUltra-apk
+          path: LecCamPlusUltra/LecCamPlusUltra.apk
+          retention-days: 3   # releases keep every version; this copy is only for checking a build
+
+      - name: Publish to the "latest" release (easy phone download)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest LecCamPlusUltra.apk --title "LecCamPlusUltra for Android (latest build)" --notes "Open this page on your phone and tap LecCamPlusUltra.apk to download and install. It installs as its own app, next to the original Lecture Cam +." --target ${{ github.sha }}
+
+      - name: Publish this version as its own release (e.g. v0.7), kept with the older ones
+        if: github.ref == 'refs/heads/main'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="v$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" LecCamPlusUltra/app/build.gradle | head -1)"
+          awk -v v="## $V " 'index($0,v)==1{f=1;print;next} /^## /{if(f)exit} f' CHANGELOG.md > notes.md || true
+          [ -s notes.md ] || echo "Lecture Cam Plus Ultra $V. See CHANGELOG.md." > notes.md
+          gh release view "$V" > /dev/null 2>&1 || gh release create "$V" --title "Lecture Cam Plus Ultra $V" --notes-file notes.md --target ${{ github.sha }} || true
+          gh release edit "$V" --notes-file notes.md || true   # keep the description in step with CHANGELOG.md
+          sleep 5
+          cp LecCamPlusUltra/LecCamPlusUltra.apk "LecCamPlusUltra-$V.apk"
+          gh release upload "$V" "LecCamPlusUltra-$V.apk" --clobber
+
+  # "LCPUltra + Whisper model" for phones: the same app plus Whisper (Filipino, Taglish and more) and model packs.
+  whisper:
+    runs-on: ubuntu-latest
+    env:
+      WHISPER_VERSION: v1.9.5
+      WHISPER_MODEL: small-q4_0   # made from the official full-precision "small" model; Q4_0 runs fastest on phones
+      LLAMA_VERSION: v1.0.0      # llama.cpp, for the study notes AI
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Reuse the Android Whisper build and model from an earlier run
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            LecCamPlusUltra/whisper/jniLibs
+            LecCamPlusUltra/whisper/assets
+          key: whisper-android-${{ env.WHISPER_VERSION }}-${{ env.WHISPER_MODEL }}-${{ hashFiles('LecCamPlusUltra/whisper/CMakeLists.txt', 'LecCamPlusUltra/whisper/lcp_whisper.c') }}-stl2
+
+      - name: Build Whisper for Android (arm64; picks the fastest code for each phone)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 --branch "$WHISPER_VERSION" https://github.com/ggml-org/whisper.cpp /tmp/wsrc
+          NDK="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
+          echo "NDK: $NDK"
+          cmake -S whisper -B /tmp/wb -DWHISPER_SRC=/tmp/wsrc -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-29 -DANDROID_STL=c++_shared
+          cmake --build /tmp/wb -j 4
+          mkdir -p whisper/jniLibs/arm64-v8a
+          find /tmp/wb -name "*.so" -type f -exec cp {} whisper/jniLibs/arm64-v8a/ \;
+          cp "$NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so" whisper/jniLibs/arm64-v8a/
+          ls -la whisper/jniLibs/arm64-v8a
+          "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -d whisper/jniLibs/arm64-v8a/liblcpwhisper.so | grep NEEDED
+
+      - name: Make the built-in Whisper model (official "small", stored as Q4_0)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          cmake -S whisper -B /tmp/hq -DWHISPER_SRC=/tmp/wsrc -DLCP_CLI=ON -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/hq --target whisper-quantize -j 4
+          curl -L --fail --retry 3 -o /tmp/ggml-small.bin "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin"
+          mkdir -p whisper/assets/whisper
+          /tmp/hq/bin/whisper-quantize /tmp/ggml-small.bin "whisper/assets/whisper/ggml-$WHISPER_MODEL.bin" q4_0 | tail -2
+          test "$(stat -c %s "whisper/assets/whisper/ggml-$WHISPER_MODEL.bin")" -gt 100000000
+
+      - name: Reuse the study notes AI library from an earlier run
+        id: aicache
+        uses: actions/cache@v4
+        with:
+          path: LecCamPlusUltra/ai/jniLibs
+          key: ai-android-${{ env.LLAMA_VERSION }}-${{ hashFiles('LecCamPlusUltra/ai/CMakeLists.txt', 'LecCamPlusUltra/ai/lcp_ai.c') }}-1
+
+      - name: Build the study notes AI for Android (llama.cpp inside liblcpai.so, arm64)
+        if: steps.aicache.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 --branch "$LLAMA_VERSION" https://github.com/ggml-org/llama.cpp /tmp/lsrc
+          NDK="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
+          cmake -S ai -B /tmp/ab -DLLAMA_SRC=/tmp/lsrc -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-29 -DANDROID_STL=c++_shared
+          cmake --build /tmp/ab --target lcpai -j 4
+          mkdir -p ai/jniLibs/arm64-v8a
+          cp "$(find /tmp/ab -name liblcpai.so | head -1)" ai/jniLibs/arm64-v8a/
+          RE="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          "$RE" -d ai/jniLibs/arm64-v8a/liblcpai.so | grep NEEDED
+          # only Android's own libraries and the C++ library the Whisper part already brings (no second copy of ggml)
+          if "$RE" -d ai/jniLibs/arm64-v8a/liblcpai.so | grep NEEDED | grep -vE '\[(libc\+\+_shared|liblog|libm|libdl|libc|libandroid)\.so\]'; then echo "unexpected library needed"; exit 1; fi
+          # the three functions AiEngine.java calls
+          for f in nOpen nGenerate nFree; do "$RE" --dyn-syms ai/jniLibs/arm64-v8a/liblcpai.so | grep -q "Java_com_lecturerecorder_app_AiEngine_$f" || { echo "missing $f"; exit 1; }; done
+          ls -la ai/jniLibs/arm64-v8a
+
+      - name: Put the signing key in place (from the repository's secrets; it isn't in the code)
+        env:
+          KS: ${{ secrets.LCP_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KS" ]; then echo "::error::The LCP_KEYSTORE_B64 secret is missing (Settings › Secrets and variables › Actions)"; exit 1; fi
+          echo "$KS" | base64 -d > app/lecture-recorder.keystore
+
+      - name: Build the Whisper APK
+        env:
+          LCP_KEY_PASSWORD: ${{ secrets.LCP_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleWhisperRelease --no-daemon --stacktrace
+          ls -la app/build/outputs/apk/whisper/release/
+
+      - name: Publish to the "LCPUltra + Whisper model" release
+        if: github.ref == 'refs/heads/main'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="v$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" LecCamPlusUltra/app/build.gradle | head -1)"
+          T="$V-whisper"
+          bash .github/whisper-notes.sh "$V" > wnotes.md
+          gh release view "$T" > /dev/null 2>&1 || gh release create "$T" --title "LCPUltra + Whisper model $V" --notes-file wnotes.md --target ${{ github.sha }} || true
+          gh release edit "$T" --notes-file wnotes.md || true
+          sleep 5
+          cp LecCamPlusUltra/app/build/outputs/apk/whisper/release/app-whisper-release.apk "LecCamPlusUltra-Whisper-$V.apk"
+          gh release upload "$T" "LecCamPlusUltra-Whisper-$V.apk" --clobber

@@ -1,0 +1,61 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- .NET Framework 4.8 is built into Windows 10 and 11, so nothing extra to install -->
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>LectureCamPlus</AssemblyName>
+    <RootNamespace>LectureCam</RootNamespace>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <PlatformTarget>x64</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <Product>Lecture Cam +</Product>
+    <AssemblyTitle>Lecture Cam +</AssemblyTitle>
+    <Description>Lightweight lecture screen recorder and video compressor</Description>
+    <Version>1.0.0</Version>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" GeneratePathProperty="true" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <!-- Windows' own text recognition (Windows.Media.Ocr) for reading slides: Windows 10 and 11 APIs, nothing extra to install -->
+    <PackageReference Include="Microsoft.Windows.SDK.Contracts" Version="10.0.19041.1" />
+  </ItemGroup>
+
+  <!-- Windows' own offline speech recognition (built into Windows), for transcripts and auto-subtitles -->
+  <ItemGroup>
+    <Reference Include="System.Speech" />
+    <Reference Include="System.Net.Http" />
+  </ItemGroup>
+
+  <!-- Everything goes inside the single .exe: the app page and the WebView2 libraries -->
+  <ItemGroup>
+    <EmbeddedResource Include="app.html" LogicalName="app.html" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(PkgMicrosoft_Web_WebView2)' != ''">
+    <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)\lib\net4*\Microsoft.Web.WebView2.Core.dll" LogicalName="Microsoft.Web.WebView2.Core.dll" />
+    <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)\lib\net4*\Microsoft.Web.WebView2.WinForms.dll" LogicalName="Microsoft.Web.WebView2.WinForms.dll" />
+    <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)\runtimes\win-x64\native\WebView2Loader.dll" LogicalName="WebView2Loader.dll" />
+  </ItemGroup>
+
+  <!-- MP3 encoder (lamejs, LGPL-3.0) is downloaded while building and packed into the .exe.
+       If the download fails, the app still builds; only MP3 saving is unavailable. -->
+  <Target Name="GetMp3Encoder" BeforeTargets="BeforeBuild">
+    <DownloadFile SourceUrl="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.all.js" DestinationFolder="$(MSBuildProjectDirectory)" Condition="!Exists('$(MSBuildProjectDirectory)\lame.all.js')" ContinueOnError="true" />
+    <ItemGroup>
+      <EmbeddedResource Include="$(MSBuildProjectDirectory)\lame.all.js" LogicalName="lame.all.js" Condition="Exists('$(MSBuildProjectDirectory)\lame.all.js')" />
+    </ItemGroup>
+    <Message Importance="high" Text="MP3 encoder included: $([System.IO.File]::Exists('$(MSBuildProjectDirectory)\lame.all.js'))" />
+  </Target>
+
+  <Target Name="CheckEmbeddedWebView2" BeforeTargets="CoreCompile">
+    <Message Importance="high" Text="WebView2 package: $(PkgMicrosoft_Web_WebView2)" />
+    <Message Importance="high" Text="Embedded: @(EmbeddedResource->'%(LogicalName)', ', ')" />
+    <Error Condition="!Exists('$(PkgMicrosoft_Web_WebView2)\runtimes\win-x64\native\WebView2Loader.dll')" Text="WebView2Loader.dll not found in the WebView2 package." />
+  </Target>
+
+</Project>
