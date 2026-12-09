@@ -66,7 +66,7 @@ jobs:
           "$F" -hide_banner -loglevel error -y -f lavfi -i testsrc=s=1280x720:r=30:d=2 -f lavfi -i sine=f=660:d=2 $V -c:a aac -shortest b.mp4
           "$F" -hide_banner -loglevel error -y -f lavfi -i testsrc=s=720x1280:r=25:d=2 $V -an c.mp4
           # compress (as Ffmpeg.cs builds it)
-          "$F" -hide_banner -loglevel error -y -nostats -progress pipe:1 -hwaccel auto -i a.mp4 -map 0:v:0? -map 0:a:0? -map_chapters 0 -vf scale=854:480:flags=bicubic,fps=10 $V -b:v 600000 -maxrate 900000 -bufsize 1200000 -c:a aac -b:a 64000 -ac 1 -movflags +faststart -f mp4 out1.mp4.part > /dev/null
+          "$F" -hide_banner -loglevel error -y -nostats -progress pipe:1 -hwaccel auto -i a.mp4 -map 0:v:0? -map 0:a:0? -map_chapters 0 -vf scale=854:480:flags=bicubic,setsar=1,fps=10 $V -b:v 600000 -maxrate 900000 -bufsize 1200000 -c:a aac -b:a 64000 -ac 1 -movflags +faststart -f mp4 out1.mp4.part > /dev/null
           # stitch as they are
           printf "file '%s'\nfile '%s'\n" "$(cygpath -m "$PWD/a.mp4")" "$(cygpath -m "$PWD/b.mp4")" > list.txt
           "$F" -hide_banner -loglevel error -y -nostats -f concat -safe 0 -i list.txt -map 0 -c copy -movflags +faststart -f mp4 out2.mp4.part
@@ -74,7 +74,7 @@ jobs:
           "$F" -hide_banner -loglevel error -y -nostats -i a.mp4 -i c.mp4 -f lavfi -t 2 -i anullsrc=r=48000:cl=stereo \
             -filter_complex "[0:v:0]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,format=yuv420p[v0];[0:a:0]aformat=sample_rates=48000:channel_layouts=stereo[a0];[1:v:0]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,format=yuv420p[v1];[2:a:0]anull[a1];[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]" \
             -map [v] -map [a] $V -b:v 1500000 -c:a aac -b:a 128000 -movflags +faststart -f mp4 out3.mp4.part
-          for f in out1 out2 out3; do "$F" -hide_banner -i $f.mp4.part 2>&1 | grep -E 'Duration|Stream' ; done
+          for f in out1 out2 out3; do "$F" -hide_banner -i $f.mp4.part 2>&1 | grep -E 'Duration|Stream' || true; done   # (ffmpeg -i alone always "fails")
           ls -la out*.part
 
       - name: Keep as a build artifact

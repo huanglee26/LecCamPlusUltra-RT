@@ -215,7 +215,7 @@ namespace LectureCam
                 {
                     a.Append("-hwaccel auto -i ").Append(Q(paths[0])).Append(" -map 0:v:0? -map 0:a:0? -map_chapters 0 ");
                     var vf = new List<string>();
-                    if (w > 0 && h > 0) vf.Add("scale=" + w + ":" + h + ":flags=bicubic");
+                    if (w > 0 && h > 0) { vf.Add("scale=" + w + ":" + h + ":flags=bicubic"); vf.Add("setsar=1"); }   // square pixels after rounding the size
                     if (fps > 0) vf.Add("fps=" + N(fps));
                     if (vf.Count > 0) a.Append("-vf ").Append(string.Join(",", vf)).Append(' ');
                     a.Append(FfVideoArgs(br, fast)).Append(' ').Append(audio);
