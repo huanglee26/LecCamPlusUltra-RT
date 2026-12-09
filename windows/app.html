@@ -86,6 +86,7 @@ input[type=range]{width:100%;accent-color:var(--red);min-height:32px}
 .topin{max-width:1040px;margin:0 auto;padding:12px max(4vw,16px) 2px;display:flex;align-items:center;gap:16px}
 .top h1{font-size:26px;margin:0;flex:1}
 body.notips .tip{display:none!important}
+body.notips label.check small:not(.keep){display:none}   /* the explanation under each switch is a tip too (Settings › Tips) */
 /* queue cards */
 .list.queue li{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:6px 14px;align-items:center}
 .qthumb{width:96px;height:54px;border-radius:8px;background:var(--chip);display:grid;place-items:center;font-size:22px;color:var(--mute);overflow:hidden}
@@ -803,10 +804,10 @@ input[type=color]{min-height:44px;width:100%;border:1px solid var(--line);border
     <p class="hint" id="sttNote"></p>
     <label class="f" style="margin-top:10px">Words to expect <small style="font-weight:400;color:var(--mute)">(optional)</small>
       <input type="text" id="sttWords" placeholder="e.g. Dr. Castuera, photosynthesis, supply and demand" aria-describedby="sttWordsHint"></label>
-    <p class="hint" id="sttWordsHint" style="margin:4px 0 0">Names and terms the speaker will say, separated by commas. Whisper spells them right more often.</p>
+    <p class="hint tip" id="sttWordsHint" style="margin:4px 0 0">Names and terms the speaker will say, separated by commas. Whisper spells them right more often.</p>
     <label class="f" style="margin-top:10px">Subject <select id="sttSubject" aria-describedby="sttSubjectHint"></select></label>
-    <p class="hint" id="sttSubjectHint" style="margin:4px 0 0">Gives Whisper the subject's terms, so they're spelled right more often.</p>
-    <label class="check"><input type="checkbox" id="sttSlides" checked><span>Read the slides for words to expect<small>For videos: the slides' text is read on this computer and their terms are added to the words above.</small></span></label>
+    <p class="hint tip" id="sttSubjectHint" style="margin:4px 0 0">Gives Whisper the subject's terms, so they're spelled right more often.</p>
+    <label class="check"><input type="checkbox" id="sttSlides" checked><span>Also use words on the slides<small>For videos: before writing down the speech, the app reads the text on the slides and adds those words to Words to expect, so slide terms are spelled right. It adds a little time.</small></span></label>
     <p class="folder" id="sttPartRow" style="margin:6px 0 0" hidden><span id="sttPartText"></span> <button type="button" id="sttPartClear" class="ghost">Start over instead</button></p>
     <p class="folder" id="sttFixRow" style="margin:6px 0 0"><span id="sttFixText"></span> <button type="button" id="sttFixBtn" class="ghost" hidden>Show</button></p>
     <ul class="list" id="sttFixList" hidden></ul>
@@ -1095,7 +1096,7 @@ const PRESETS=[
 const $=id=>document.getElementById(id);
 const el={start:$('start'),pause:$('pause'),stop:$('stop'),tp:$('togglePrev'),timer:$('timer'),size:$('sizeNow'),rate:$('rateNow'),status:$('statusText'),slate:$('slate').parentElement,msg:$('msg'),preview:$('preview'),pnote:$('previewNote'),presets:$('presets'),res:$('res'),fps:$('fps'),abr:$('abr'),vbr:$('vbr'),vbrOut:$('vbrOut'),est:$('est'),sys:$('sysAudio'),mic:$('mic'),ao:$('audioOnly'),disk:$('disk'),diskRow:$('diskRow'),awake:$('awake'),name:$('name'),list:$('list')};
 const canDisk='showSaveFilePicker' in window;
-if(!canDisk){el.disk.checked=false;el.disk.disabled=true;el.diskRow.querySelector('small').textContent='Not available in this browser — recordings are kept in memory until you stop. Use Chrome or Edge for very long lectures.'}
+if(!canDisk){el.disk.checked=false;el.disk.disabled=true;el.diskRow.querySelector('small').classList.add('keep');el.diskRow.querySelector('small').textContent='Not available in this browser — recordings are kept in memory until you stop. Use Chrome or Edge for very long lectures.'}
 
 const mbHr=k=>k*0.45;
 /** File → its handle on disk (when known), so unfinished Queue jobs can be resumed after the app was closed. */

@@ -63,7 +63,7 @@
         android:paddingEnd="16dp"
         android:visibility="gone">
         <Button android:id="@+id/btnAllTools" style="@style/Btn" android:layout_width="wrap_content" android:layout_height="44dp" android:layout_weight="0" android:minWidth="0dp" android:paddingStart="14dp" android:paddingEnd="14dp" android:text="‹ All tools" android:textSize="14sp" />
-        <TextView android:id="@+id/toolTitle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:ellipsize="end" android:singleLine="true" android:textColor="@color/ink" android:textSize="18sp" android:textStyle="bold" />
+        <TextView android:id="@+id/toolTitle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:layout_marginEnd="8dp" android:ellipsize="end" android:maxLines="2" android:textColor="@color/ink" android:textSize="16sp" android:textStyle="bold" />
         <Button android:id="@+id/btnToolReset" style="@style/Btn" android:layout_width="wrap_content" android:layout_height="44dp" android:layout_weight="0" android:minWidth="0dp" android:paddingStart="14dp" android:paddingEnd="14dp" android:text="↺ Start over" android:textSize="14sp" android:contentDescription="Start over: clear the chosen files and choices in this tool" />
     </LinearLayout>
 
@@ -303,7 +303,7 @@
                 </LinearLayout>
                 <LinearLayout android:id="@+id/joinCard" style="@style/Card">
                     <TextView style="@style/H2" android:text="Stitch videos" />
-                    <TextView style="@style/Note" android:text="Put several videos together into one, in order, without gaps. Portrait and landscape videos are fitted into one shape, with black bars where needed. Bookmarks are kept." />
+                    <TextView style="@style/Note" android:tag="tip" android:text="Put several videos together into one, in order, without gaps. Portrait and landscape videos are fitted into one shape, with black bars where needed. Bookmarks are kept." />
                     <LinearLayout android:id="@+id/joinList" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="vertical" />
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
                         <Button android:id="@+id/btnJoinAdd" style="@style/Btn" android:text="＋ Add videos" />
@@ -516,7 +516,7 @@
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Video to MP3, MKV or MOV to MP4, MIDI music to sound" android:textColor="@color/mute" android:textSize="13sp" />
                         </LinearLayout>
                     </LinearLayout>
-                    <TextView style="@style/Note" android:layout_marginTop="14dp" android:text="Looking for a word the speaker said? Search spoken text in the Library." />
+                    <TextView style="@style/Note" android:tag="tip" android:layout_marginTop="14dp" android:text="Looking for a word the speaker said? Search spoken text in the Library." />
                     <Button android:id="@+id/btnToolsSaid" style="@style/Btn" android:layout_width="match_parent" android:layout_marginTop="6dp" android:layout_marginEnd="0dp" android:layout_weight="0" android:text="Search spoken text" />
                 </LinearLayout>
             </LinearLayout>
@@ -540,11 +540,12 @@
                     <TextView android:id="@+id/sttNote" style="@style/Note" android:layout_marginTop="6dp" android:textSize="13sp" />
                     <TextView style="@style/Label" android:text="Words to expect (optional)" />
                     <EditText android:id="@+id/etSttWords" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="e.g. Dr. Castuera, photosynthesis, supply and demand" android:inputType="text" android:importantForAutofill="no" />
-                    <TextView style="@style/Note" android:textSize="13sp" android:text="Names and terms the speaker will say, separated by commas. They're spelled right more often." />
+                    <TextView style="@style/Note" android:tag="tip" android:textSize="13sp" android:text="Names and terms the speaker will say, separated by commas. They're spelled right more often." />
                     <TextView style="@style/Label" android:text="Subject" android:labelFor="@id/spSttSubject" />
                     <Spinner android:id="@+id/spSttSubject" android:layout_width="match_parent" android:layout_height="48dp" />
-                    <TextView style="@style/Note" android:textSize="13sp" android:text="Gives the speech recognition the subject's terms, so they're spelled right more often." />
-                    <CheckBox android:id="@+id/cbSttSlides" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:checked="true" android:text="Read the slides for words to expect" />
+                    <TextView style="@style/Note" android:tag="tip" android:textSize="13sp" android:text="Gives the speech recognition the subject's terms, so they're spelled right more often." />
+                    <CheckBox android:id="@+id/cbSttSlides" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:checked="true" android:text="Also use words on the slides" />
+                    <TextView style="@style/Note" android:tag="tip" android:textSize="13sp" android:text="For videos: before writing down the speech, the app reads the text on the slides and adds those words to Words to expect, so slide terms are spelled right. It adds a little time." />
                     <TextView android:id="@+id/sttPartText" style="@style/Note" android:layout_marginTop="4dp" android:textSize="13sp" android:visibility="gone" />
                     <Button android:id="@+id/btnSttParts" style="@style/Btn" android:layout_width="match_parent" android:layout_marginTop="4dp" android:layout_marginEnd="0dp" android:layout_weight="0" android:text="Start over instead" android:visibility="gone" />
                     <TextView android:id="@+id/sttFixText" style="@style/Note" android:layout_marginTop="4dp" android:textSize="13sp" />
@@ -566,7 +567,7 @@
                 </LinearLayout>
                 <LinearLayout style="@style/Card">
                     <TextView style="@style/H2" android:text="Search spoken text" />
-                    <TextView style="@style/Note" android:text="Find a word or phrase in all your lectures' transcripts and jump to that moment in the video." />
+                    <TextView style="@style/Note" android:tag="tip" android:text="Find a word or phrase in all your lectures' transcripts and jump to that moment in the video." />
                     <Button android:id="@+id/btnTextSaid" style="@style/Btn" android:layout_width="match_parent" android:layout_marginTop="10dp" android:layout_marginEnd="0dp" android:layout_weight="0" android:text="Search in the Library" />
                 </LinearLayout>
             </LinearLayout>
@@ -600,7 +601,7 @@
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
                 <LinearLayout style="@style/Card">
                     <TextView style="@style/H2" android:text="Study notes (AI)" />
-                    <TextView style="@style/Note" android:text="Choose a transcript (made under Transcripts &amp; translation) and you get a notes file with a summary, the key points, the terms the lecturer explained and flashcards, plus the flashcards as a file for Anki. Everything stays on this phone: no internet is needed after the one-time download." />
+                    <TextView style="@style/Note" android:tag="tip" android:text="Choose a transcript (made under Transcripts &amp; translation) and you get a notes file with a summary, the key points, the terms the lecturer explained and flashcards, plus the flashcards as a file for Anki. Everything stays on this phone: no internet is needed after the one-time download." />
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:background="@drawable/notice" android:orientation="vertical" android:padding="12dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Check before you study from them" android:textColor="@color/ink" android:textStyle="bold" />
                         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textColor="@color/ink" android:textSize="14sp" android:text="• The AI can leave things out, mix things up or get facts wrong, especially numbers, doses, values and names.\n• It only uses the transcript: if the transcript misheard a word, the notes may repeat it. Better transcripts (Subject, words to expect) give better notes.\n• It's a study aid, not medical advice. Compare the notes with the lecture, the slides and your references." />

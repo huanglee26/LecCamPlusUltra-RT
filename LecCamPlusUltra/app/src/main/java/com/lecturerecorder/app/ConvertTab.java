@@ -1,11 +1,13 @@
 package com.lecturerecorder.app;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
+import android.widget.Button;
 import android.widget.Spinner;
 import android.widget.TextView;
 
@@ -204,9 +206,9 @@ public class ConvertTab {
             if (lists != null) for (String t : lists.get(0)) { sttTags.add(t); labels.add(langName(t)); }
             sttInstalled = sttTags.size();
             if (lists != null) for (String t : lists.get(1)) { sttTags.add(t); labels.add(langName(t) + " · download first"); }
-            if (whisper) sttNote.setText("Whisper supports Filipino, Taglish, English and many other languages, entirely on this phone. Processing takes about as long as the recording; keep the phone charging for long lectures.");
-            else if (lists == null) sttNote.setText("This phone has no offline speech recognition. For Filipino and Taglish, install the LCPUltra + Whisper model app.");
-            else sttNote.setText("Works best with clear speech. Languages marked “download first” are downloaded by Android when selected; Wi-Fi is recommended. For Filipino and Taglish, install the LCPUltra + Whisper model app.");
+            if (whisper) sttNote.setText("Offline. Takes about as long as the recording.");
+            else if (lists == null) sttNote.setText("No offline speech recognition on this phone. For Filipino and Taglish, get the Whisper version.");
+            else sttNote.setText("For Filipino and Taglish, get the Whisper version.");
             if (sttTags.isEmpty()) labels.add("Not available on this phone");
             act.findViewById(R.id.btnSttPick).setEnabled(!sttTags.isEmpty());
             ArrayAdapter<String> ad = new ArrayAdapter<>(act, android.R.layout.simple_spinner_item, labels);
@@ -301,11 +303,14 @@ public class ConvertTab {
     /** "3 saved corrections are applied to new transcripts", and the button to see or remove them. */
     void showFixes() {
         List<String[]> l = Transcripts.fixes(act);
-        ((TextView) act.findViewById(R.id.sttFixText)).setText(l.isEmpty()
-                ? "Corrections made with Replace in a transcript are remembered and applied to new transcripts."
-                : l.size() + (l.size() == 1 ? " saved correction is" : " saved corrections are") + " applied to new transcripts, e.g. “"
-                  + l.get(l.size() - 1)[0] + "” → “" + l.get(l.size() - 1)[1] + "”.");
-        act.findViewById(R.id.btnSttFixes).setVisibility(l.isEmpty() ? View.GONE : View.VISIBLE);
+        // the button says it all; the explanation is a tip (Settings › Tips)
+        TextView ft = act.findViewById(R.id.sttFixText);
+        ft.setText("Corrections you make with Replace in a transcript are remembered and used in new transcripts.");
+        ft.setTag("tip");
+        ft.setVisibility(act.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("tips", false) ? View.VISIBLE : View.GONE);
+        Button fb = act.findViewById(R.id.btnSttFixes);
+        fb.setText("Saved corrections (" + l.size() + ")");
+        fb.setVisibility(l.isEmpty() ? View.GONE : View.VISIBLE);
         showParts();
     }
 
