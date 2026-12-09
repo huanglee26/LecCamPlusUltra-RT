@@ -956,6 +956,17 @@ input[type=color]{min-height:44px;width:100%;border:1px solid var(--line);border
     <p class="folder" style="margin-top:0"><input type="text" id="nameTpl" placeholder="Default name" spellcheck="false" aria-label="File name pattern" style="min-width:280px"> <span class="hint" id="nameTplEx"></span></p>
     <p class="hint">Leave this empty to use the default names, such as “Week 3 class (compressed).mp4”. To use a pattern, combine these fields: <b>{name}</b> for the original name, <b>{what}</b> for the action, such as compressed or cut, <b>{date}</b> and <b>{time}</b>. Example: <b>{date} {name}</b> gives “2026-11-24 Week 3 class.mp4”.</p>
   </section>
+  <section class="card" aria-label="Speed">
+    <h2>Speed</h2>
+    <label class="check"><input type="checkbox" id="spFastStitch" checked><span>Fast stitch<small>When the videos have the same format and size (for example, recordings from the same phone or app), Stitch puts them one after another as they are, in seconds, like ffmpeg's “copy”. Otherwise it re-makes the picture as before.</small></span></label>
+    <label class="check"><input type="checkbox" id="spFastEncode"><span>Faster Compress and editing<small>Uses the encoder's fast mode. Jobs finish sooner, but files come out a little bigger or a little less sharp.</small></span></label>
+    <div id="ffBox" hidden>
+      <label class="check"><input type="checkbox" id="spFfmpeg" checked><span>Use ffmpeg for Compress and Stitch<small>ffmpeg with your graphics card (NVIDIA, AMD or Intel) is several times faster. It's downloaded once (about 40 to 70 MB). Files the app keeps in its own storage, and jobs with speed-up or sound clean-up, still use the app's own engine.</small></span></label>
+      <p class="hint" id="ffInfo" style="margin:4px 0 0"></p>
+      <p class="folder"><button type="button" id="ffGet" class="ghost">Download ffmpeg</button> <button type="button" id="ffRemove" class="ghost" hidden>Remove ffmpeg</button></p>
+      <p class="msg" id="ffMsg" role="status"></p>
+    </div>
+  </section>
   <section class="card" aria-label="Updates" id="updCard" hidden>
     <h2>Updates</h2>
     <p class="hint" id="updVer" style="margin-top:0"></p>
@@ -1944,7 +1955,7 @@ async function pickVideoEncoder(w,h,bitrate,fps){
   const big=w*h>1920*1088;
   const list=big?['avc1.640033','avc1.4d0033','avc1.420033']:['avc1.640028','avc1.4d0028','avc1.42002a','avc1.42001f'];
   // graphics-card encoders first (much faster), then any encoder
-  for(const hw of ['prefer-hardware','no-preference'])for(const codec of list){const cfg={codec,width:w,height:h,bitrate,framerate:Math.max(1,Math.round(fps)),bitrateMode:'variable',latencyMode:'quality',hardwareAcceleration:hw,avc:{format:'avc'}};
+  for(const hw of ['prefer-hardware','no-preference'])for(const codec of list){const cfg={codec,width:w,height:h,bitrate,framerate:Math.max(1,Math.round(fps)),bitrateMode:'variable',latencyMode:speedOpt('fastEncode')?'realtime':'quality',hardwareAcceleration:hw,avc:{format:'avc'}};
     try{if((await VideoEncoder.isConfigSupported(cfg)).supported)return cfg}catch(e){}}
   return null;
 }
@@ -2648,7 +2659,7 @@ class WebmWriter{
 }
 async function pickVp9Encoder(w,h,bitrate,fps){
   for(const hw of['prefer-hardware','no-preference'])for(const codec of['vp09.00.10.08','vp09.00.40.08','vp8']){
-    const cfg={codec,width:w,height:h,bitrate,framerate:Math.max(1,Math.round(fps)),bitrateMode:'variable',latencyMode:'quality',hardwareAcceleration:hw};
+    const cfg={codec,width:w,height:h,bitrate,framerate:Math.max(1,Math.round(fps)),bitrateMode:'variable',latencyMode:speedOpt('fastEncode')?'realtime':'quality',hardwareAcceleration:hw};
     try{if((await VideoEncoder.isConfigSupported(cfg)).supported)return cfg}catch(e){}}
   return null;
 }
@@ -3265,8 +3276,12 @@ async function renderEdit(spec,sink,job,onProg){
   }
   const srcFps=bgMode?25:(V0.fps&&isFinite(V0.fps)?V0.fps:30),outFps=spec.fps?Math.min(spec.fps,srcFps):srcFps;
   const webm=spec.container==='webm';
-  const copy=!webm&&!!(spec.allowCopy&&!bgMode&&clips.length===1&&clips[0].rs.length===1&&clips[0].rs[0].s===0&&!spec.subs&&!spec.fps&&!spec.res&&!spec.crop&&!spec.title&&SP===1&&!anyFast&&!spec.blur
-    &&!rot0&&V0.codec.startsWith('avc1')&&V0.desc&&clips[0].info.format==='MP4/MOV');
+  // copy the picture as it is (like ffmpeg -c copy): whole clips from the start, nothing drawn on them, and for several clips
+  // (Stitch) the same H.264 set-up and size in each, so they can follow one another without re-encoding
+  const sameAvc=c=>{const v=c.info.video;if(!v||c.info.format!=='MP4/MOV'||v.rotation||!v.codec.startsWith('avc1')||!v.desc||v.width!==V0.width||v.height!==V0.height)return false;
+    const a=toU8(v.desc),b=toU8(V0.desc);return a.length===b.length&&a.every((x,i)=>x===b[i])};
+  const copy=!webm&&!!(spec.allowCopy&&!bgMode&&clips.every(c=>c.rs.length===1&&c.rs[0].s===0&&sameAvc(c))
+    &&!spec.subs&&!spec.fps&&!spec.res&&!spec.crop&&!spec.title&&SP===1&&!anyFast&&!spec.blur);
   const mux=webm?new WebmWriter(sink):new Mp4Writer(sink);mux.start();
   if(!bgMode){mux.chapters=[];if(spec.addChapters)mux.chapters.push(...spec.addChapters);for(const c of clips)for(const ch of mapChapters(c.info.chapters,c.rs))mux.chapters.push(ch);mux.chapters=sortChapters(mux.chapters)}
   let vTrack,venc=null;
@@ -3882,8 +3897,13 @@ function runQ(){
 async function runJob(j){
     let o=null;
     try{
-      o=await openOut(j.outName);
       const prog=f=>{j.progress=Math.max(0,Math.min(99,Math.round(f*100)));const now=performance.now();if(now-(j.ui||0)>300){j.ui=now;j.eta=f>0.03?(now-j.t0)/f*(1-f):null;renderQ(true)}};
+      // the ffmpeg engine (Settings › Speed), when it's on and can take this job: it saves the file itself
+      const ff=await ffEngine.tryJob(j,prog);
+      if(ff){j.size=ff.size;j.notes=ff.notes;j.dims=ff.dims||'';j.where='main';j.path=ff.path;j.saved=true;j.savedName=j.outName=baseOf(ff.path);
+        j.url='https://files.lecturecam.example/'+ff.rel.split('/').map(encodeURIComponent).join('/');
+        j.state='done';j.progress=100;j.secs=(performance.now()-j.t0)/1000;if(j.after)try{await j.after(true)}catch(_){}return}
+      o=await openOut(j.outName);
       let r;
       if(j.kind==='compress'&&(j.opt.speed>1||j.opt.denoise||j.opt.level)){   // speed and sound clean-up go through the editor engine
         const o2=j.opt;r=await renderEdit({clips:[{file:j.file,ranges:[[0,Infinity]]}],quality:o2.quality==='target'?'balanced':o2.quality,targetMB:o2.target||0,res:o2.res,fps:o2.fps,
@@ -4922,6 +4942,9 @@ const stage=(()=>{
   return{set,drop(tab){if(cur&&(!tab||cur.tab===tab)){cur=null;show()}},tab:()=>cur&&cur.tab};
 })();
 
+/** Settings › Speed: fastStitch (on), fastEncode (off), ffmpeg (on, when it's downloaded). */
+function speedOpt(k){return store.get('lc-sp-'+k,{fastStitch:true,fastEncode:false,ffmpeg:true}[k])}
+
 /** "Record sharp, then shrink": a Compress job that makes the small file from a recording, in the chosen preset's spirit
     (its sound quality and, for Slides saver, the smaller-file setting), at full size so text stays crisp. */
 function shrinkJob(file,p,keep){
@@ -5200,8 +5223,8 @@ const join=(()=>{
   $('joinQueue').onclick=async()=>{
     if(vids.length<2)return;await maybeAskDir();
     const f=frame(),tot=vids.reduce((a,v)=>a+v.durMs,0),name=baseName(vids[0].name)+' (stitched).mp4';
-    addJobs([{kind:'edit',outName:name,detail:`Stitches ${vids.length} videos · ${fmtS(tot)} · ${f.w}×${f.h}`,orig:null,
-      spec:{clips:vids.map(v=>({file:v.file,ranges:[[0,v.durMs]]})),quality:$('joinQ').value,res:0,fps:0,mainVol:1,crop:null,title:null,frame:f}}]);
+    addJobs([{kind:'edit',stitch:true,outName:name,detail:`Stitches ${vids.length} videos · ${fmtS(tot)} · ${f.w}×${f.h}`,orig:null,
+      spec:{clips:vids.map(v=>({file:v.file,ranges:[[0,v.durMs]]})),quality:$('joinQ').value,res:0,fps:0,mainVol:1,crop:null,title:null,frame:f,allowCopy:speedOpt('fastStitch')}}]);
     const n=vids.length;vids.length=0;render();   // ready for the next one
     setMsg('joinMsg',`${n} videos added to the Queue as one: ${name}. Cleared for the next one.`,'ok');
   };
@@ -5632,6 +5655,70 @@ const cmp=(()=>{
 })();
 
 showTab(store.get('lc-tab','record'));
+/* =====================================================================
+   SPEED (Settings › Speed) and the FFMPEG ENGINE (Windows app, Ffmpeg.cs)
+   ===================================================================== */
+const ffEngine=(()=>{
+  let st={installed:false,encoder:''},seq=0;const runs=new Map();
+  const ENC={h264_nvenc:'NVIDIA graphics card',h264_amf:'AMD graphics card',h264_qsv:'Intel graphics',h264_mf:"Windows' own encoder",libopenh264:'the processor (OpenH264)'};
+  [['spFastStitch','fastStitch'],['spFastEncode','fastEncode'],['spFfmpeg','ffmpeg']].forEach(([id,k])=>{const c=$(id);c.checked=speedOpt(k);c.onchange=()=>store.set('lc-sp-'+k,c.checked)});
+  function show(){
+    $('ffGet').hidden=st.installed;$('ffRemove').hidden=!st.installed;$('spFfmpeg').disabled=!st.installed||!st.encoder;
+    $('ffInfo').textContent=!st.installed?'ffmpeg isn\'t downloaded yet.':st.encoder?`ffmpeg ${st.version||''} is ready · encodes with ${ENC[st.encoder]||st.encoder}.`:'ffmpeg is here, but no H.264 encoder works on this PC, so the app\'s own engine is used.'}
+  function msg(m){
+    if(m.startsWith('ff:state:')){try{st=JSON.parse(m.slice(9))}catch(e){}show();setMsg('ffMsg','')}
+    else if(m.startsWith('ff:dl:'))setMsg('ffMsg',`Downloading ffmpeg… ${m.slice(6)}%`)
+    else if(m.startsWith('ff:prog:')){const[id,f]=m.slice(8).split(':');const r=runs.get(id);if(r)r.prog(+f)}
+    else if(m.startsWith('ff:done:')){const i=m.indexOf(':',8),id=m.slice(8,i),r=runs.get(id);if(r){runs.delete(id);try{r.res(JSON.parse(m.slice(i+1)))}catch(e){r.rej(e)}}}
+    else if(m.startsWith('ff:err:')){const i=m.indexOf(':',7),id=m.slice(7,i),t=m.slice(i+1);
+      if(id==='get'){$('ffGet').disabled=false;setMsg('ffMsg',t,'err');return}
+      const r=runs.get(id);if(r){runs.delete(id);r.rej(new Error(t))}}
+  }
+  if(host){$('ffBox').hidden=false;host.addEventListener('message',e=>{const m=typeof e.data==='string'?e.data:'';if(m.startsWith('ff:'))msg(m)});hostSay('ff:hello')}
+  $('ffGet').onclick=()=>{$('ffGet').disabled=true;setMsg('ffMsg','Looking for ffmpeg…');hostSay('ff:get:'+(store.get('lc-updTest',false)?1:0))};
+  $('ffRemove').onclick=()=>hostSay('ff:remove');
+  const ready=()=>host&&st.installed&&st.encoder&&speedOpt('ffmpeg')&&host.postMessageWithAdditionalObjects;
+  /** One job through ffmpeg: resolves to the saved file ({path,rel,size,encoder}), or null when ffmpeg can't take it
+      (a file without a place on disk), so the app's own engine does it. */
+  function run(spec,files,job,prog){
+    const id='f'+(++seq);
+    return new Promise((res,rej)=>{
+      runs.set(id,{res,rej,prog});
+      const stop=setInterval(()=>{if(!runs.has(id))clearInterval(stop);else if(job.cancel){clearInterval(stop);hostSay('ff:stop:'+id)}},300);
+      try{host.postMessageWithAdditionalObjects('ff:run:'+id+':'+JSON.stringify(spec),files)}catch(e){runs.delete(id);rej(e)}
+    }).catch(e=>{if(e.message==='nopath')return null;if(job.cancel)throw new Error('cancelled');throw e});
+  }
+  /** Compress or Stitch jobs that ffmpeg can do; null when it can't (the app's own engine does them). */
+  async function tryJob(j,prog){
+    if(!ready())return null;
+    const fast=speedOpt('fastEncode');
+    if(j.kind==='compress'&&!(j.opt.speed>1||j.opt.denoise||j.opt.level)){
+      const o=j.opt,info=await openMedia(j.file),V=info.video;if(!V||V.unsupported)return null;
+      const rot=V.rotation||0,rw=rot%180?V.height:V.width,rh=rot%180?V.width:V.height,scale=o.res?Math.min(1,o.res/Math.min(rw,rh)):1;
+      const W=Math.max(2,Math.round(rw*scale/2)*2),H=Math.max(2,Math.round(rh*scale/2)*2),srcFps=V.fps&&isFinite(V.fps)?V.fps:30,outFps=o.fps?Math.min(o.fps,srcFps):srcFps;
+      let br;if(o.target&&info.duration)br=Math.max(150e3,(o.target*8e6*0.97)/info.duration-(o.abr||0));
+      else br=({small:900e3,balanced:1600e3,high:2800e3}[o.quality]||1600e3)*(W*H/921600)*Math.min(1.3,Math.max(.3,(outFps/30)**0.7));
+      const r=await run({kind:'compress',out:j.outName,cat:catFor(j.outName),dur:info.duration||0,w:scale<1?W:0,h:scale<1?H:0,fps:o.fps&&o.fps<srcFps-0.5?o.fps:0,
+        br:Math.round(br),abr:info.audio?o.abr||0:0,mono:!!o.mono,fast},[j.file],j,prog);
+      return r&&{...r,notes:[`made with ffmpeg (${ENC[r.encoder]||r.encoder})`],dims:W+'×'+H};
+    }
+    if(j.kind==='edit'&&j.stitch){
+      const sp=j.spec,files=sp.clips.map(c=>c.file),infos=[];for(const f of files)infos.push(await openMedia(f));
+      if(infos.some(i=>!i.video||i.video.unsupported))return null;
+      const V0=infos[0].video,A0=infos[0].audio,eq=(a,b)=>{a=a&&toU8(a);b=b&&toU8(b);return!a&&!b||a&&b&&a.length===b.length&&a.every((x,i)=>x===b[i])};
+      const copy=!!sp.allowCopy&&infos.every(i=>i.format==='MP4/MOV'&&!i.video.rotation&&i.video.codec===V0.codec&&i.video.width===V0.width&&i.video.height===V0.height&&eq(i.video.desc,V0.desc)
+        &&(!!i.audio)===(!!A0)&&(!A0||i.audio.codec===A0.codec&&i.audio.rate===A0.rate&&i.audio.ch===A0.ch));
+      const dur=infos.reduce((a,i)=>a+(i.duration||0),0),fps=Math.min(60,Math.round(V0.fps&&isFinite(V0.fps)?V0.fps:30)),W=sp.frame.w,H=sp.frame.h;
+      const br=({small:900e3,balanced:1600e3,high:2800e3}[sp.quality]||1600e3)*(W*H/921600)*Math.min(1.3,Math.max(.3,(fps/30)**0.7));
+      const r=await run({kind:'stitch',out:j.outName,cat:catFor(j.outName),dur,copy,w:W,h:H,fps,br:Math.round(br),abr:infos.some(i=>i.audio)?128000:0,fast,
+        clips:infos.map(i=>({dur:i.duration||0,audio:!!i.audio}))},files,j,prog);
+      return r&&{...r,notes:[copy?'joined as they are (fast stitch, with ffmpeg)':`made with ffmpeg (${ENC[r.encoder]||r.encoder})`],dims:(copy?V0.width+'×'+V0.height:W+'×'+H)};
+    }
+    return null;
+  }
+  return{tryJob,state:()=>st};
+})();
+
 /* =====================================================================
    UPDATES (Windows app): GitHub releases of this edition, installed by the host (Updater.cs)
    ===================================================================== */

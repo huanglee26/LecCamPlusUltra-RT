@@ -27,6 +27,54 @@ jobs:
           cd out && 7z a ../LectureCamPlus-windows.zip . > /dev/null && cd ..
           ls -la LectureCamPlus.exe LectureCamPlus-windows.zip
 
+      - name: Get ffmpeg for the app's ffmpeg engine (LGPL build from BtbN/FFmpeg-Builds)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          A=$(gh release view latest -R BtbN/FFmpeg-Builds --json assets -q '.assets[].name' | grep -E '^ffmpeg-n[0-9.]+-latest-win64-lgpl-[0-9.]+\.zip$' | sort -V | tail -1)
+          [ -n "$A" ] || A=ffmpeg-master-latest-win64-lgpl.zip
+          echo "Using $A"
+          gh release download latest -R BtbN/FFmpeg-Builds -p "$A" -O ff.zip
+          7z x ff.zip -off > /dev/null
+          mkdir -p ffpack && cp off/*/bin/ffmpeg.exe ffpack/ && cp off/*/LICENSE* ffpack/ 2>/dev/null || true
+          echo "${A%.zip}" > ffpack/version.txt
+          printf 'ffmpeg (LGPL build by BtbN/FFmpeg-Builds), used by Lecture Cam Plus Ultra for Compress and Stitch.\nSource: https://github.com/BtbN/FFmpeg-Builds and https://ffmpeg.org\n' > ffpack/README.txt
+          (cd ffpack && 7z a ../ffmpeg-windows.zip . > /dev/null)
+          ls -la ffmpeg-windows.zip ffpack
+          ffpack/ffmpeg.exe -hide_banner -encoders | grep -E 'h264|aac' || true
+
+      - name: Try the ffmpeg commands the app uses (compress, stitch as they are, stitch re-made)
+        shell: bash
+        run: |
+          F=ffpack/ffmpeg.exe; cd "$RUNNER_TEMP"; F="$GITHUB_WORKSPACE/$F"
+          ENC=""
+          for e in h264_nvenc h264_amf h264_qsv h264_mf libopenh264; do
+            pix=yuv420p; [ "$e" = h264_mf ] || [ "$e" = h264_qsv ] && pix=nv12
+            if "$F" -hide_banner -loglevel error -f lavfi -i color=c=gray:s=640x360:r=10:d=0.5 -c:v $e -pix_fmt $pix -f null - 2>/dev/null; then ENC=$e; PIX=$pix; break; fi
+          done
+          echo "Working H.264 encoder here: ${ENC:-none}"
+          [ -n "$ENC" ] || { echo "::warning::No H.264 encoder works on this build machine; only the copy test runs"; }
+          case "$ENC" in   # the same encoder settings as Ffmpeg.cs (FfVideoArgs)
+            h264_nvenc) X="-preset p5 -tune hq -rc vbr";; h264_amf) X="-quality quality -rc vbr_peak";; h264_qsv) X="-preset slower";;
+            h264_mf) X="-rate_control pc_vbr -scenario archive";; *) X="-rc_mode bitrate";; esac
+          V="-c:v ${ENC:-libopenh264} $X -pix_fmt ${PIX:-yuv420p}"
+          # two clips in the same format (with sound), one in another size without sound
+          "$F" -hide_banner -loglevel error -y -f lavfi -i testsrc=s=1280x720:r=30:d=3 -f lavfi -i sine=f=440:d=3 $V -c:a aac -shortest a.mp4
+          "$F" -hide_banner -loglevel error -y -f lavfi -i testsrc=s=1280x720:r=30:d=2 -f lavfi -i sine=f=660:d=2 $V -c:a aac -shortest b.mp4
+          "$F" -hide_banner -loglevel error -y -f lavfi -i testsrc=s=720x1280:r=25:d=2 $V -an c.mp4
+          # compress (as Ffmpeg.cs builds it)
+          "$F" -hide_banner -loglevel error -y -nostats -progress pipe:1 -hwaccel auto -i a.mp4 -map 0:v:0? -map 0:a:0? -map_chapters 0 -vf scale=854:480:flags=bicubic,fps=10 $V -b:v 600000 -maxrate 900000 -bufsize 1200000 -c:a aac -b:a 64000 -ac 1 -movflags +faststart -f mp4 out1.mp4.part > /dev/null
+          # stitch as they are
+          printf "file '%s'\nfile '%s'\n" "$(cygpath -m "$PWD/a.mp4")" "$(cygpath -m "$PWD/b.mp4")" > list.txt
+          "$F" -hide_banner -loglevel error -y -nostats -f concat -safe 0 -i list.txt -map 0 -c copy -movflags +faststart -f mp4 out2.mp4.part
+          # stitch re-made: different sizes, one clip without sound
+          "$F" -hide_banner -loglevel error -y -nostats -i a.mp4 -i c.mp4 -f lavfi -t 2 -i anullsrc=r=48000:cl=stereo \
+            -filter_complex "[0:v:0]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,format=yuv420p[v0];[0:a:0]aformat=sample_rates=48000:channel_layouts=stereo[a0];[1:v:0]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,format=yuv420p[v1];[2:a:0]anull[a1];[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]" \
+            -map [v] -map [a] $V -b:v 1500000 -c:a aac -b:a 128000 -movflags +faststart -f mp4 out3.mp4.part
+          for f in out1 out2 out3; do "$F" -hide_banner -i $f.mp4.part 2>&1 | grep -E 'Duration|Stream' ; done
+          ls -la out*.part
+
       - name: Keep as a build artifact
         uses: actions/upload-artifact@v4
         with:
@@ -45,4 +93,4 @@ jobs:
           V="$(bash .github/version.sh)"
           cp LectureCamPlus.exe "LectureCamPlusUltra-$V-windows.exe"
           cp LectureCamPlus-windows.zip "LectureCamPlusUltra-$V-windows.zip"
-          bash .github/publish.sh windows "LectureCamPlusUltra-$V-windows.exe" "LectureCamPlusUltra-$V-windows.zip"
+          bash .github/publish.sh windows "LectureCamPlusUltra-$V-windows.exe" "LectureCamPlusUltra-$V-windows.zip" ffmpeg-windows.zip

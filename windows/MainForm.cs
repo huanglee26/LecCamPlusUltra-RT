@@ -46,7 +46,7 @@ namespace LectureCam
 
             Load += async (s, e) => await StartAsync();
             FormClosing += OnFormClosing;
-            FormClosed += (s2, e2) => { try { StopAi(); aiDownload?.Cancel(); StopLoop(); } catch { } };   // the study notes AI doesn't keep running after the app closes
+            FormClosed += (s2, e2) => { try { StopAi(); aiDownload?.Cancel(); StopLoop(); lock (ffRuns) foreach (var p in ffRuns.Values) try { p.Kill(); } catch { } } catch { } };   // the study notes AI doesn't keep running after the app closes
         }
 
         private async Task StartAsync()
@@ -146,6 +146,7 @@ namespace LectureCam
         {
             string msg;
             try { msg = e.TryGetWebMessageAsString(); } catch { return; }
+            if (msg.StartsWith("ff:")) { OnFfMessage(msg, e); return; }   // the ffmpeg engine (Ffmpeg.cs), which needs the files passed with the message
             if (msg == "hotkey:want")
             {
                 if (!hotkeyOn) hotkeyOn = RegisterHotKey(Handle, HOTKEY_ID, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, (uint)Keys.B);
