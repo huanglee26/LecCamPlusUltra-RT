@@ -382,6 +382,9 @@ input[type=color]{min-height:44px;width:100%;border:1px solid var(--line);border
         <input type="text" id="name" placeholder="e.g. Week 3 class" autocomplete="off">
       </label>
     </div>
+    <label class="check"><input type="checkbox" id="recShrink" checked><span>Record sharp, then shrink<small>Records at full screen size and high quality, then makes the small file with Compress when you stop. Much sharper than shrinking while recording, at about the same final size. Needs room for the big file while it records (about 1 to 4 GB an hour). Not used with Best quality or audio only.</small></span></label>
+    <label class="check" id="recShrinkKeepRow"><input type="checkbox" id="recShrinkKeep"><span>Keep the full-quality recording too<small>Otherwise only the small file is kept (the big one is kept if shrinking fails).</small></span></label>
+    <label class="check"><input type="checkbox" id="recHw" checked><span>Use the graphics card (H.264)<small>Records like Game Bar and NVIDIA do: less work for the computer and more detail. Turn this off if recordings stutter or come out black.</small></span></label>
     <details class="more"><summary>More options: picture size, smoothness, sound quality</summary>
     <div class="grid" style="margin-top:4px">
       <label class="f">Picture size
@@ -1119,9 +1122,17 @@ function renderPresets(){
 function renderEst(){
   el.vbrOut.textContent=el.vbr.value+' kbps';
   const k=totalK(),h=mbHr(k);
-  el.est.innerHTML=`Estimated size: <b>≈ ${Math.round(h)} MB per hour</b> · ${fmtMB(h*3e6)} for a 3-hour lecture. Still slides often come out smaller than this.`;
+  el.est.innerHTML=`Estimated size: <b>≈ ${Math.round(h)} MB per hour</b> · ${fmtMB(h*3e6)} for a 3-hour lecture. Still slides often come out smaller than this.`
+    +(shrinkOn()?` <br>Recorded sharp first (about 1 to 4 GB an hour while recording), then shrunk to about this size. Shrinking takes a few minutes per hour of lecture.`:'');
   el.vbr.disabled=el.res.disabled=el.fps.disabled=el.ao.checked;
 }
+/* the quality toggles: remembered */
+['recShrink','recShrinkKeep','recHw'].forEach(id=>{const c=$(id),k='lc-'+id;try{const v=localStorage.getItem(k);if(v!=null)c.checked=v==='true'}catch(e){}   // (store isn't made yet here)
+  c.addEventListener('change',()=>{try{localStorage.setItem(k,String(c.checked))}catch(e){}$('recShrinkKeepRow').hidden=!$('recShrink').checked;renderEst()})});
+$('recShrinkKeepRow').hidden=!$('recShrink').checked;
+/** Recording quality for "Record sharp, then shrink": enough for clear text and motion at this size (kbps). */
+const sharpKbps=(w,h,fps)=>Math.round(Math.max(2500,Math.min(16000,(w||1920)*(h||1080)*Math.min(fps,30)*0.12/1000)));
+const shrinkOn=()=>$('recShrink').checked&&!el.ao.checked&&cur.id!=='hq';
 function applyPreset(p){cur={...p};el.res.value=p.res;el.fps.value=p.fps;el.vbr.value=p.vbr;el.abr.value=p.abr;renderPresets();renderEst();save()}
 function save(){try{localStorage.setItem('lr-settings',JSON.stringify({id:cur.id,hint:cur.hint,res:el.res.value,fps:el.fps.value,vbr:el.vbr.value,abr:el.abr.value,sys:el.sys.checked,mic:el.mic.checked,ao:el.ao.checked,disk:el.disk.checked,awake:el.awake.checked,name:el.name.value}))}catch(e){}}
 function load(){try{const s=JSON.parse(localStorage.getItem('lr-settings')||'null');if(!s)return false;cur={id:s.id,hint:s.hint||'text'};el.res.value=s.res;el.fps.value=s.fps;el.vbr.value=s.vbr;el.abr.value=s.abr;el.sys.checked=s.sys;el.mic.checked=s.mic;el.ao.checked=s.ao;if(canDisk)el.disk.checked=s.disk;el.awake.checked=s.awake;el.name.value=s.name||'';return true}catch(e){return false}}
@@ -1190,7 +1201,7 @@ async function fixFile(handle,durMs,chap){
 
 /* ---------- Recording ---------- */
 let S=null;
-function pickMime(video,audio){const list=video?(audio?['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm']:['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm']):['audio/webm;codecs=opus','audio/webm'];return list.find(m=>MediaRecorder.isTypeSupported(m))||''}
+function pickMime(video,audio){const hw=$('recHw').checked,list=video?(audio?[...(hw?['video/webm;codecs=h264,opus']:[]),'video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm']:[...(hw?['video/webm;codecs=h264']:[]),'video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm']):['audio/webm;codecs=opus','audio/webm'];return list.find(m=>MediaRecorder.isTypeSupported(m))||''}
 function fileName(ext){const d=new Date(),z=n=>String(n).padStart(2,'0');const base=(el.name.value.trim()||'Lecture').replace(/[\\/:*?"<>|]+/g,'-').slice(0,80);
   const tpl=nameTpl();if(tpl)return applyTpl(tpl,base,'recording','.'+ext);
   return `${base} ${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}${z(d.getMinutes())}.${ext}`}
@@ -1336,7 +1347,7 @@ async function start(){
     try{pendingHandle=await showSaveFilePicker({suggestedName:fileName(audioOnly?'weba':'webm'),types:[{description:'WebM recording',accept:audioOnly?{'audio/webm':['.weba','.webm']}:{'video/webm':['.webm']}}]})}
     catch(e){if(e.name==='AbortError'){say('Cancelled: no save location was chosen.');return}say('Couldn’t open the save dialog, so this recording will be kept in memory instead.');}
   }
-  const res=+el.res.value,fps=+el.fps.value;
+  const sharp=shrinkOn(),res=sharp?9999:+el.res.value,fps=+el.fps.value;   // sharp: full size now, the small file comes after
   let disp,mic;
   try{
     disp=await navigator.mediaDevices.getDisplayMedia({
@@ -1390,10 +1401,11 @@ async function start(){
 
   const tracks=[];if(!audioOnly&&recVt)tracks.push(recVt);if(audioTrack)tracks.push(audioTrack);
   const mime=pickMime(!audioOnly,!!audioTrack);
-  const opts={mimeType:mime,audioBitsPerSecond:+el.abr.value*1000};if(!audioOnly)opts.videoBitsPerSecond=+el.vbr.value*1000;
+  const vs=recVt&&recVt.getSettings?recVt.getSettings():{};
+  const opts={mimeType:mime,audioBitsPerSecond:(sharp?Math.max(64,+el.abr.value):+el.abr.value)*1000};if(!audioOnly)opts.videoBitsPerSecond=(sharp?sharpKbps(vs.width,vs.height,fps):+el.vbr.value)*1000;
   let rec;try{rec=new MediaRecorder(new MediaStream(tracks),opts)}catch(e){disp.getTracks().forEach(t=>t.stop());meter.stop();hostLoop.stop();ctx&&ctx.close();say('Recorder couldn’t start: '+e.message,'err');return}
 
-  S={rec,disp,mic,ctx,loop:!!loopRate,mime,audioOnly,chunks:[],bytes:0,written:0,handle:null,w:null,chain:Promise.resolve(),activeMs:0,since:performance.now(),paused:false,lock:null,lastCk:performance.now(),name:'',marks:[]};
+  S={rec,disp,mic,ctx,loop:!!loopRate,shrink:sharp?{preset:{...cur},keep:$('recShrinkKeep').checked}:null,mime,audioOnly,chunks:[],bytes:0,written:0,handle:null,w:null,chain:Promise.resolve(),activeMs:0,since:performance.now(),paused:false,lock:null,lastCk:performance.now(),name:'',marks:[]};
   renderMarks();hostSay('hotkey:want');
   if(pendingHandle){try{S.w=await pendingHandle.createWritable();S.handle=pendingHandle;S.name=pendingTmp?pendingTmp.name:pendingHandle.name;S.tmp=pendingTmp}catch(e){say('Couldn’t write to the chosen file, keeping the recording in memory instead.','err')}}
   pendingHandle=null;pendingTmp=null;
@@ -1408,7 +1420,7 @@ async function start(){
   disp.getVideoTracks().forEach(t=>t.addEventListener('ended',()=>stop()));
   S.crop=crop;S.bubble=bubble;S.cam=camStream;S.limitMs=(+$('stopAfter').value||0)*60000;
   const s=vt&&!crop?vt.getSettings():{};
-  S.startMsg=(audioOnly?`Recording audio · ${el.abr.value} kbps`:`Recording ${crop?'the chosen area':`${s.width||'?'}×${s.height||'?'}`} at up to ${fps} fps${S.handle?' · saving to '+S.name:' · kept in memory until you stop'}`)+(S.loop?" · the computer's sound comes straight from Windows":'');
+  S.startMsg=(audioOnly?`Recording audio · ${el.abr.value} kbps`:`Recording ${crop?'the chosen area':`${s.width||'?'}×${s.height||'?'}`} at up to ${fps} fps${S.handle?' · saving to '+S.name:' · kept in memory until you stop'}`)+(S.loop?" · the computer's sound comes straight from Windows":'')+(sharp?' · recording sharp, the small file is made when you stop':'')+(/h264/.test(mime)?' · H.264':'');
 
   if(!audioOnly){const v=document.createElement('video');v.muted=true;v.autoplay=true;v.playsInline=true;v.srcObject=new MediaStream([recVt]);el.preview.replaceChildren(v);el.tp.disabled=false;el.tp.textContent='Hide preview'}
   else{el.pnote.textContent='Recording audio only';el.preview.replaceChildren(el.pnote)}
@@ -1476,9 +1488,23 @@ async function finish(){
   item.marks=sortChapters(R.marks);
   if(item.marks.length){item.notesName=R.name.replace(/\.\w+$/,'')+' notes.txt';item.notesUrl=URL.createObjectURL(new Blob([chaptersText(R.name,item.marks,dur)],{type:'text/plain'}))}
   S=null;addItem(item);setUI('idle');hostSay('hotkey:release');
-  if(R.tmp&&R.handle){const t=R.tmp;R.handle.getFile().then(f=>hostSaveUrl(URL.createObjectURL(f),R.name,'Recordings',true)).then(async r=>{
+  const saveOrig=()=>{const t=R.tmp;return R.handle.getFile().then(f=>hostSaveUrl(URL.createObjectURL(f),R.name,'Recordings',true)).then(async r=>{
     if(r.ok){item.name=baseOf(r.path);item.path=r.path;item.where='Saved in '+shortPlace(r.path);const pend=await idbKV.get('recPending')||{};delete pend[t.tmp];await idbKV.set('recPending',pend)}
-    else item.where="Couldn't save: "+r.msg;renderItems();say(item.where+'.',r.ok?'ok':'err')})}
+    else item.where="Couldn't save: "+r.msg;renderItems();say(item.where+'.',r.ok?'ok':'err')})};
+  const sh=R.shrink&&!R.audioOnly&&dur>1000?R.shrink:null;
+  if(sh){   // Record sharp, then shrink: Compress makes the small file
+    const file=R.handle?await R.handle.getFile():new File([item.blob],R.name,{type:'video/webm'});
+    const keep=sh.keep||!R.tmp;   // only the Windows app's own temporary copy can be left out
+    const j=shrinkJob(new File([file],R.name,{type:'video/webm'}),sh.preset,keep);
+    if(!keep){item.where='Making the small file in the Queue…';renderItems();
+      j.after=async ok=>{if(ok&&j.size&&j.size>=file.size*0.95)ok=false;   // no smaller: keep the full recording
+        if(ok){try{await R.tmp.root.removeEntry(R.tmp.tmp)}catch(e){}const pend=await idbKV.get('recPending')||{};delete pend[R.tmp.tmp];await idbKV.set('recPending',pend);
+        delete item.handle;item.url=j.url;item.blob=j.result;item.size=j.size||item.size;item.name=j.outName;item.where=`Shrunk from ${fmtMB(file.size)} to ${fmtMB(j.size||0)}`+(host?', saved with your other files':'');renderItems()}
+        else{item.where='Shrinking didn’t make it smaller, so the full recording is saved instead';renderItems();saveOrig()}}}
+    else if(R.tmp&&R.handle)saveOrig();
+    addJobs([j]);
+  }
+  else if(R.tmp&&R.handle)saveOrig();
   $('markList').innerHTML=`<li class="empty">${item.marks.length?`${item.marks.length} bookmark${item.marks.length>1?'s':''} and notes saved as chapters in ${esc(item.name)}. Use “Notes” below to save them as a text file.`:'No bookmarks yet.'}</li>`;
   el.preview.replaceChildren(el.pnote);el.pnote.textContent='The preview appears here once you start';el.tp.disabled=true;
   say((R.endNote?R.endNote+' ':'')+(item.url?'Done. Click Download below to save it — it is only in memory until you do.':'Done. '+item.where+'.'),'ok');
@@ -1823,6 +1849,7 @@ async function openMkv(file){
   if(vt){const v={width:vt.w,height:vt.h,rotation:0};
     if(MKV_V[vt.cid])v.codec=vt.cid==='V_VP9'?vp9Codec(null):vt.cid==='V_AV1'?av1Codec(vt.priv&&vt.priv.length>=4?vt.priv:null):MKV_V[vt.cid];
     else if(vt.cid==='V_MPEG4/ISO/AVC'&&vt.priv){v.codec=avcCodec(vt.priv);v.desc=vt.priv}
+    else if(vt.cid==='V_MPEG4/ISO/AVC'){v.codec='avc1.640033';v.annexb=true}   // no avcC: the stream carries its own SPS/PPS (Annex B)
     else if(vt.cid==='V_MPEGH/ISO/HEVC'&&vt.priv){v.codec=hevcCodec(vt.priv,'hvc1');v.desc=vt.priv}
     else v.unsupported=vt.cid;info.video=v}
   if(at){const a={rate:Math.round(at.rate||48000),ch:at.ch||2};
@@ -3928,11 +3955,13 @@ async function runJob(j){
       j.state='done';j.progress=100;j.secs=(performance.now()-j.t0)/1000;
       if(j.savedName!==j.outName)await renameResult(j,j.outName);   // renamed while it was being made
       if(host&&j.url&&j.where!=='folder')autoSave(j);
+      if(j.after)try{await j.after(true)}catch(_){}
     }catch(e){
       if(o&&o.w)try{await o.w.abort()}catch(_){}
       if(o&&o.where==='folder')try{await o.dir.removeEntry(o.name)}catch(_){}
       if(o&&o.where==='temp')try{await o.root.removeEntry(o.tmp)}catch(_){}
       j.state=j.cancel||e.message==='cancelled'?'cancelled':'failed';j.error=e.message||String(e);j.errStack=e&&e.stack?String(e.stack).slice(0,1500):'';
+      if(j.after)try{await j.after(false)}catch(_){}
     }
 }
 /** After a transcript: a copy of the video with its subtitles drawn in, in the Merge tab's subtitle style. Audio files are skipped. */
@@ -4892,6 +4921,12 @@ const stage=(()=>{
   stageShow=show;
   return{set,drop(tab){if(cur&&(!tab||cur.tab===tab)){cur=null;show()}},tab:()=>cur&&cur.tab};
 })();
+
+/** "Record sharp, then shrink": a Compress job that makes the small file from a recording, in the chosen preset's spirit
+    (its sound quality and, for Slides saver, the smaller-file setting), at full size so text stays crisp. */
+function shrinkJob(file,p,keep){
+  const o={quality:p.id==='tiny'?'small':'balanced',target:0,res:0,fps:0,abr:Math.max(24,+p.abr||48)*1000,mono:(+p.abr||48)<=48,speed:1,denoise:false,level:false};
+  return{kind:'compress',file,orig:file,name:file.name,opt:o,detail:'Shrinking the recording · '+describeOpts(o),outName:baseName(file.name)+(keep?' (small)':'')+'.mp4',inBytes:file.size}}
 
 /** Transcribe files with the settings chosen on the Convert tab, as if they were added there. */
 function feedStt(files){$('sttFile')._run(files)}
