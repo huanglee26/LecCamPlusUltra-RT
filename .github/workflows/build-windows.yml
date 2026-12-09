@@ -36,8 +36,10 @@ jobs:
           [ -n "$A" ] || A=ffmpeg-master-latest-win64-lgpl.zip
           echo "Using $A"
           gh release download latest -R BtbN/FFmpeg-Builds -p "$A" -O ff.zip
-          7z x ff.zip -off > /dev/null
-          mkdir -p ffpack && cp off/*/bin/ffmpeg.exe ffpack/ && cp off/*/LICENSE* ffpack/ 2>/dev/null || true
+          7z x ff.zip -offx > /dev/null   # (7z's -o takes the folder name right after it: -offx = into "ffx")
+          mkdir -p ffpack && cp ffx/*/bin/ffmpeg.exe ffpack/
+          cp ffx/*/LICENSE* ffpack/ 2>/dev/null || true
+          [ -s ffpack/ffmpeg.exe ] || { echo "::error::ffmpeg.exe wasn't in $A"; exit 1; }
           echo "${A%.zip}" > ffpack/version.txt
           printf 'ffmpeg (LGPL build by BtbN/FFmpeg-Builds), used by Lecture Cam Plus Ultra for Compress and Stitch.\nSource: https://github.com/BtbN/FFmpeg-Builds and https://ffmpeg.org\n' > ffpack/README.txt
           (cd ffpack && 7z a ../ffmpeg-windows.zip . > /dev/null)
