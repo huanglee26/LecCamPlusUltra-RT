@@ -34,6 +34,8 @@ There's a Windows app and an Android app, and each comes in two flavours: a ligh
 
 Each version has one release (marked **Latest** for the newest) with all four files under **Assets**. The phone and PC apps share the version number.
 
+On the PC, **Settings › Speed** has three switches: *Fast stitch* joins videos of the same format as they are, in seconds; *Faster Compress and editing* trades a little size or sharpness for time; and *Use ffmpeg* downloads ffmpeg once and runs Compress and Stitch with your graphics card, several times faster.
+
 From v1.9.3 on, the apps update themselves: **Settings › Updates** checks for a newer build of the same edition when the app opens (twice a day at most), or when you tap **Check for updates**. **Update now** downloads it and installs it, and your settings stay. On a phone, Android asks once to allow installing updates from the app, then asks you to confirm each update. On a PC, the app swaps in the new version and restarts. If the app sits in a folder it can't change (such as Program Files), get the update from the Releases page instead. Tick *Also offer test builds* to try changes before they're released. The check only contacts GitHub, and you can turn it off.
 
 On a phone, open the release page and tap the file. Since v1.7.0 the light and Whisper Android apps are separate apps, so you can have both installed.
