@@ -22,6 +22,8 @@ for i in 1 2 3 4; do
   gh release view "$T" > /dev/null 2>&1 || gh release create "$T" --title "$TITLE" --notes-file notes.md --target "$GITHUB_SHA" $FLAGS || true
   gh release edit "$T" --title "$TITLE" --notes-file notes.md $FLAGS > /dev/null 2>&1 || true   # in step with CHANGELOG.md
   if gh release upload "$T" "$@" --clobber; then
+    # files that aren't made any more: ffmpeg has its own "tools" release, and the light PC app is just the .exe
+    for old in ffmpeg-windows.zip "LectureCamPlusUltra-$V-windows.zip"; do gh release delete-asset "$T" "$old" --yes > /dev/null 2>&1 || true; done
     # the real release is out: its test build isn't needed any more
     [ "$T" = "$V" ] && { gh release delete "$V-test" --yes --cleanup-tag > /dev/null 2>&1 || true; }
     exit 0
