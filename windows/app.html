@@ -34,6 +34,11 @@ h2{font:800 22px/1.2 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif
 .preview{aspect-ratio:16/9;background:#0c0d0e;border-radius:12px;overflow:hidden;display:grid;place-items:center;color:#8a8d92;font-size:14px;text-align:center;padding:8px}
 .preview video{width:100%;height:100%;object-fit:contain;display:block}
 .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:14px}
+.quick .f{margin:0}
+.nextSteps{margin-top:12px;padding:12px 14px;border:1px solid var(--line,#33363b);border-radius:12px}
+.nextSteps b{display:block;margin-bottom:8px}
+.nextSteps .row{display:flex;flex-wrap:wrap;gap:8px}
 button,.btn{font:600 16px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;min-height:48px;padding:0 22px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
 button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 button:disabled{opacity:.45;cursor:not-allowed}
@@ -202,10 +207,16 @@ details.more>summary::-webkit-details-marker{display:none}
 .tabs{max-width:1040px;margin:0 auto;padding:0 max(4vw,16px);display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
 .tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;min-height:46px;padding:0 14px;color:var(--mute);white-space:nowrap;flex:none}
 .tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--red)}
+/* the Queue is a small badge at the right, not a full tab: "Queue" when idle, "2 working…" when busy */
+.tabs #tb-queue{margin-left:auto;align-self:center;min-height:32px;border:1px solid var(--line,#3a3d42);border-radius:999px;padding:0 12px;font-size:13px}
+.tabs #tb-queue[aria-selected=true]{border-color:var(--red);color:var(--ink)}
+.tabs #tb-queue.busy{background:var(--red);border-color:var(--red);color:#fff}
 .tabs button:hover{color:var(--ink)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;background:var(--chip)}
 .seg button{min-height:38px;border:0;background:none;padding:0 14px;font-size:14px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .toolgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.tgroup{margin:18px 0 8px;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#8a8d92)}
+.tgroup:first-of-type{margin-top:4px}
 .tooltile{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr;column-gap:14px;row-gap:2px;align-items:start;text-align:left;border-radius:20px;padding:16px;min-height:96px;background:var(--chip);border:1px solid var(--line)}
 .tooltile .tic{grid-row:1/3;width:48px;height:48px;border-radius:14px;background:var(--card);display:grid;place-items:center;color:var(--red)}.tooltile .tic svg{width:24px;height:24px}
 .tooltile b{font-size:17px;align-self:end}.tooltile span{font-weight:400;font-size:14px;color:var(--mute);line-height:1.4}
@@ -341,7 +352,12 @@ input[type=color]{min-height:44px;width:100%;border:1px solid var(--line);border
       <button id="stop" disabled>■ Stop &amp; save</button>
       <button id="togglePrev" disabled>Hide preview</button>
     </div>
+    <div class="quick" id="quickRow" aria-label="Before you start">
+      <label class="f">Quality <select id="qPreset"></select></label>
+      <label class="f">Sound <select id="qSound"><option value="sys">The computer's sound</option><option value="mic">My microphone</option><option value="both">Both</option><option value="none">No sound</option></select></label>
+    </div>
     <p class="msg" id="msg" role="status"></p>
+    <div class="nextSteps" id="nextSteps" hidden></div>
   </section>
   <section class="card" aria-label="Bookmarks and notes">
     <h2>Bookmarks and notes</h2>
@@ -450,17 +466,24 @@ input[type=color]{min-height:44px;width:100%;border:1px solid var(--line);border
 <div class="tab" id="tab-tools" hidden>
   <section class="card" aria-label="Tools">
     <h2>Tools</h2>
-    <p class="sub" style="margin-bottom:14px">What would you like to do? Each tool works on files you already have; drop files anywhere in the window too.</p>
+    <p class="sub tip" style="margin-bottom:6px">Each tool works on files you already have; drop files anywhere in the window too.</p>
+    <h3 class="tgroup">Clean up</h3>
     <div class="toolgrid">
       <button type="button" class="tooltile" data-goto="compress"><i class="tic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h6v2H6v4H4V4zm10 0h6v6h-2V6h-4V4zM4 14h2v4h4v2H4v-6zm14 0h2v6h-6v-2h4v-4z"/><path d="M9 9h6v6H9z"/></svg></i><b>Compress</b><span>Make lectures a fraction of their size, to keep or share</span></button>
       <button type="button" class="tooltile" data-goto="cut"><i class="tic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.64 7.64A4 4 0 1 0 8 9.27L10.73 12 8 14.73A4 4 0 1 0 9.64 16.36L12 14l7 7h3v-1L9.64 7.64zM6 8a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm0 12a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM19 3l-6 6 2 2 7-7V3h-3z"/></svg></i><b>Edit videos</b><span>Cut out breaks and silences, keep the bookmarked moments, stitch videos together</span></button>
+    </div>
+    <h3 class="tgroup">Study</h3>
+    <div class="toolgrid">
       <button type="button" class="tooltile" data-goto="text"><i class="tic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM8 13h8v1.6H8V13zm0 3.4h5V18H8v-1.6zM13 9V3.5L18.5 9H13z"/></svg></i><b>Transcripts &amp; translation</b><span>Write down what was said, offline, and translate subtitles</span></button>
-      <button type="button" class="tooltile" data-goto="slides"><i class="tic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z"/></svg></i><b>Slides &amp; handouts</b><span>Each slide once as a PDF, or a handout with what was said under each slide</span></button>
       <button type="button" class="tooltile" data-goto="study"><i class="tic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 1 9l11 6 9-4.91V17h2V9L12 3zM5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"/></svg></i><b>Study notes (AI)</b><span>A summary, key terms and flashcards from a transcript, made on this PC</span></button>
+      <button type="button" class="tooltile" data-goto="slides"><i class="tic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z"/></svg></i><b>Slides &amp; handouts</b><span>Each slide once as a PDF, or a handout with what was said under each slide</span></button>
+      <button type="button" class="tooltile" data-goto="library" data-said><i class="tic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg></i><b>Search spoken text</b><span>Find a word the speaker said in every lecture, and jump to it</span></button>
+    </div>
+    <h3 class="tgroup">Extras</h3>
+    <div class="toolgrid">
       <button type="button" class="tooltile" data-goto="audio"><i class="tic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></i><b>Sound &amp; subtitles</b><span>Add music, a voice or subtitles to a video; karaoke from lyrics</span></button>
       <button type="button" class="tooltile" data-goto="convert"><i class="tic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h11l-3-3 1.4-1.4L22 8l-5.6 5.4L15 12l3-3H7V7zm10 10H6l3 3-1.4 1.4L2 16l5.6-5.4L9 12l-3 3h11v2z"/></svg></i><b>Change format</b><span>Video to MP3, MKV or MOV to MP4, MIDI music to sound</span></button>
     </div>
-    <p class="hint" id="toolsSaid">Looking for a word the speaker said? Use <a href="#" data-goto="library" data-said>Search spoken text</a> in the Library.</p>
   </section>
 </div>
 
@@ -1128,7 +1151,7 @@ function totalK(){return el.ao.checked?+el.abr.value:+el.vbr.value+ +el.abr.valu
 /** Presets you saved yourself (kept in this computer's settings). */
 function myRecPresets(){try{return JSON.parse(localStorage.getItem('lc-myrec')||'[]')}catch(e){return[]}}
 function allPresets(){return PRESETS.concat(myRecPresets())}
-function renderPresets(){
+function renderPresets(){setTimeout(quickPresets);
   el.presets.innerHTML=allPresets().map(p=>`<button type="button" class="preset" data-id="${esc(p.id)}" aria-pressed="${cur.id===p.id}"><strong>${esc(p.name)}${p.user?` <span data-del="${esc(p.id)}" title="Delete this preset" aria-label="Delete ${esc(p.name)}" style="float:right;padding:0 4px">×</span>`:''}</strong><span>${esc(p.desc)}</span><em>≈ ${Math.round(mbHr(p.vbr+p.abr))} MB per hour</em></button>`).join('');
 }
 function renderEst(){
@@ -1138,6 +1161,12 @@ function renderEst(){
     +(shrinkOn()?` <br>Recorded sharp first (about 1 to 4 GB an hour while recording), then shrunk to about this size. Shrinking takes a few minutes per hour of lecture.`:'');
   el.vbr.disabled=el.res.disabled=el.fps.disabled=el.ao.checked;
 }
+/* ---- Before you start: name, subject, quality and sound, right under the Start button ---- */
+{
+  const row=$('quickRow'),nameLab=$('name').closest('label'),subLab=$('recSubject').closest('label');
+  row.prepend(subLab);row.prepend(nameLab);nameLab.style.margin='0';subLab.style.margin='0';
+  const hint=$('recSubjectHint');if(hint)hint.classList.add('tip');
+}
 /* the quality toggles: remembered */
 ['recShrink','recShrinkKeep','recHw'].forEach(id=>{const c=$(id),k='lc-'+id;try{const v=localStorage.getItem(k);if(v!=null)c.checked=v==='true'}catch(e){}   // (store isn't made yet here)
   c.addEventListener('change',()=>{try{localStorage.setItem(k,String(c.checked))}catch(e){}$('recShrinkKeepRow').hidden=!$('recShrink').checked;renderEst()})});
@@ -1145,10 +1174,32 @@ $('recShrinkKeepRow').hidden=!$('recShrink').checked;
 /** Recording quality for "Record sharp, then shrink": enough for clear text and motion at this size (kbps). */
 const sharpKbps=(w,h,fps)=>Math.round(Math.max(2500,Math.min(16000,(w||1920)*(h||1080)*Math.min(fps,30)*0.12/1000)));
 const shrinkOn=()=>$('recShrink').checked&&!el.ao.checked&&cur.id!=='hq';
+/** After a recording: the usual next steps, right under the Start button (Compress, cut quiet parts, transcript, study notes, slides). */
+function showNextSteps(file,audioOnly,small){
+  const box=$('nextSteps');if(!file){box.hidden=true;return}
+  const acts=[...(small||audioOnly?[]:[['compress','Make it smaller']]),...(audioOnly?[]:[['cut','Cut out quiet parts']]),['stt','Transcript'],['study','Study notes'],...(audioOnly?[]:[['pics','Slides & handout']])];
+  box.innerHTML=`<b>Next, with “${esc(file.name)}”</b><div class="row">`+acts.map(([a,t])=>`<button type="button" class="ghost" data-next="${a}">${t}</button>`).join('')
+    +`<button type="button" class="ghost" data-next="close" aria-label="Hide these">✕</button></div>`;
+  box.hidden=false;
+  box.onclick=e=>{const b=e.target.closest('[data-next]');if(!b)return;const a=b.dataset.next;box.hidden=true;
+    if(a==='compress')stage.set('compress',[file],'compress',fs=>addCompress(fs),'drop');
+    else if(a==='cut'){cut.add([file]);showTab('cut');setTimeout(()=>{const d=$('silDo')&&$('silDo').closest('details');if(d)d.open=true},300)}
+    else if(a==='stt')stage.set('text',[file],'transcribe',fs=>feedStt(fs),'sttDrop');
+    else if(a==='study')stage.set('study',[file],'make study notes',fs=>toStudy(fs),'aiDrop');
+    else if(a==='pics')stage.set('slides',[file],'create the slides',fs=>toPics(fs),'pxDrop')};
+}
+/** The Quality menu under Start: the same presets as the cards. */
+function quickPresets(){const q=$('qPreset');if(!q)return;const list=allPresets();
+  q.innerHTML=list.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')+(list.some(p=>p.id===cur.id)?'':'<option value="'+esc(cur.id)+'">Custom</option>');q.value=cur.id}
+function quickSound(){const q=$('qSound');if(q)q.value=el.sys.checked&&el.mic.checked?'both':el.mic.checked?'mic':el.sys.checked?'sys':'none'}
 function applyPreset(p){cur={...p};el.res.value=p.res;el.fps.value=p.fps;el.vbr.value=p.vbr;el.abr.value=p.abr;renderPresets();renderEst();save()}
 function save(){try{localStorage.setItem('lr-settings',JSON.stringify({id:cur.id,hint:cur.hint,res:el.res.value,fps:el.fps.value,vbr:el.vbr.value,abr:el.abr.value,sys:el.sys.checked,mic:el.mic.checked,ao:el.ao.checked,disk:el.disk.checked,awake:el.awake.checked,name:el.name.value}))}catch(e){}}
 function load(){try{const s=JSON.parse(localStorage.getItem('lr-settings')||'null');if(!s)return false;cur={id:s.id,hint:s.hint||'text'};el.res.value=s.res;el.fps.value=s.fps;el.vbr.value=s.vbr;el.abr.value=s.abr;el.sys.checked=s.sys;el.mic.checked=s.mic;el.ao.checked=s.ao;if(canDisk)el.disk.checked=s.disk;el.awake.checked=s.awake;el.name.value=s.name||'';return true}catch(e){return false}}
 if(!load())applyPreset(PRESETS[1]);else{renderPresets();renderEst()}
+$('qPreset').addEventListener('change',()=>{const p=allPresets().find(x=>x.id===$('qPreset').value);if(p)applyPreset(p)});
+$('qSound').addEventListener('change',()=>{const v=$('qSound').value;el.sys.checked=v==='sys'||v==='both';el.mic.checked=v==='mic'||v==='both';
+  el.sys.dispatchEvent(new Event('change'));el.mic.dispatchEvent(new Event('change'));save()});
+[el.sys,el.mic].forEach(c=>c.addEventListener('change',quickSound));quickSound();
 el.presets.addEventListener('click',e=>{
   const del=e.target.closest('[data-del]');
   if(del){e.stopPropagation();const list=myRecPresets().filter(p=>p.id!==del.dataset.del);localStorage.setItem('lc-myrec',JSON.stringify(list));if(cur.id===del.dataset.del)cur.id='custom';renderPresets();return}
@@ -1445,7 +1496,7 @@ async function start(){
 /** Start writing (right away, or when "Start at" is reached). */
 function begin(){
   if(!S)return;S.armedAt=0;S.rec.start(5000);S.since=performance.now();S.activeMs=0;S.lastCk=performance.now();
-  setUI('rec');if(!el.msg.classList.contains('err'))say(S.startMsg,'ok');
+  $('nextSteps').hidden=true;setUI('rec');if(!el.msg.classList.contains('err'))say(S.startMsg,'ok');
 }
 /** Cancel a recording that hasn't started yet. */
 async function cancelArmed(){
@@ -1514,9 +1565,12 @@ async function finish(){
         delete item.handle;item.url=j.url;item.blob=j.result;item.size=j.size||item.size;item.name=j.outName;item.where=`Shrunk from ${fmtMB(file.size)} to ${fmtMB(j.size||0)}`+(host?', saved with your other files':'');renderItems()}
         else{item.where='Shrinking didn’t make it smaller, so the full recording is saved instead';renderItems();saveOrig()}}}
     else if(R.tmp&&R.handle)saveOrig();
+    const before=j.after;   // next steps once the small file is made (or with the full recording, if shrinking didn't work)
+    j.after=async ok=>{if(before)await before(ok);const small=ok&&j.result&&!(j.size>=file.size*0.95);showNextSteps(small?new File([j.result],j.outName,{type:'video/mp4'}):file,false,true)};
     addJobs([j]);
   }
-  else if(R.tmp&&R.handle)saveOrig();
+  else{if(R.tmp&&R.handle)saveOrig();
+    try{showNextSteps(R.handle?await R.handle.getFile():item.blob?new File([item.blob],item.name,{type:item.blob.type||'video/webm'}):null,R.audioOnly,false)}catch(e){}}
   $('markList').innerHTML=`<li class="empty">${item.marks.length?`${item.marks.length} bookmark${item.marks.length>1?'s':''} and notes saved as chapters in ${esc(item.name)}. Use “Notes” below to save them as a text file.`:'No bookmarks yet.'}</li>`;
   el.preview.replaceChildren(el.pnote);el.pnote.textContent='The preview appears here once you start';el.tp.disabled=true;
   say((R.endNote?R.endNote+' ':'')+(item.url?'Done. Click Download below to save it — it is only in memory until you do.':'Done. '+item.where+'.'),'ok');
@@ -4057,7 +4111,8 @@ async function commitRename(j,typed){
   renderQ();
 }
 
-function updateBadge(){const n=Q.filter(j=>j.state==='queued'||j.state==='running').length;$('tb-queue').textContent=n?`Queue (${n})`:'Queue'}
+function updateBadge(){const run=Q.filter(j=>j.state==='running').length,n=Q.filter(j=>j.state==='queued'||j.state==='running').length,b=$('tb-queue');
+  b.textContent=run?`${n} working…`:n?`${n} waiting`:'Queue';b.classList.toggle('busy',n>0);b.title=n?'Open the Queue':'The Queue: jobs being made'}
 async function resultFile(j){return j.result||(j.handle?await j.handle.getFile():null)}
 function jobLine(j){
   if(j.state==='queued')return j.detail;

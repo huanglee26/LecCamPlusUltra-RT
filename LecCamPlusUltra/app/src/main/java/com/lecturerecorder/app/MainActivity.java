@@ -369,9 +369,9 @@ public class MainActivity extends Activity {
     }
 
     private void updateTabBadge() {
-        int n = CompressService.count(CompressService.QUEUED) + CompressService.count(CompressService.RUNNING);
+        int run = CompressService.count(CompressService.RUNNING), wait = CompressService.count(CompressService.QUEUED), n = run + wait;
         TextView q = findViewById(R.id.tab4);
-        q.setText(n > 0 ? "Queue " + n : "Queue");
+        q.setText(run > 0 ? run + " working…" : wait > 0 ? wait + " waiting" : "Queue");   // like a badge: what's going on, at a glance
         q.setContentDescription(n > 0 ? "Queue, " + n + (n == 1 ? " job" : " jobs") + " waiting or running" : "Queue");
         TextView r = findViewById(R.id.tab0);
         r.setText(RecorderService.recording ? "Recording" : "Record");
@@ -652,6 +652,7 @@ public class MainActivity extends Activity {
         findViewById(R.id.btnStartAt).setEnabled(!rec && !fin);
         if (rec) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         recMarks.setVisibility(rec && !fin && wait == 0 ? View.VISIBLE : View.GONE);
+        findViewById(R.id.quickRow).setVisibility(rec || fin ? View.GONE : View.VISIBLE);   // out of the way while recording, so bookmarks come first
         if (rec && !fin && wait == 0) {
             List<Mp4Chapters.Chapter> ms2 = RecorderService.marks();
             if (ms2.size() != marksShown) {
@@ -674,6 +675,9 @@ public class MainActivity extends Activity {
                 saved.setText(sb.toString().trim());
             }
         }
+        Uri ls = RecordingSession.lastSaved;
+        if (ls != null && !ls.equals(nextShown)) showNext(ls, RecordingSession.lastSavedAudio);
+        if (rec && nextShown != null) { findViewById(R.id.nextBox).setVisibility(View.GONE); }
         renderQueue();
         updateTabBadge();
         ui.postDelayed(this::tick, 500);
@@ -1515,6 +1519,25 @@ public class MainActivity extends Activity {
     }
 
     private final Runnable stageTick = this::refreshStage;
+
+    private Uri nextShown;
+
+    /** After a recording: the usual next steps, right under the Record button. */
+    private void showNext(Uri u, boolean audioOnly) {
+        nextShown = u;
+        String name = Compressor.displayName(this, u);
+        ((TextView) findViewById(R.id.nextTitle)).setText("Next, with " + (name != null ? name : "this recording"));
+        int vid = audioOnly ? View.GONE : View.VISIBLE;
+        findViewById(R.id.nextCompress).setVisibility(vid);
+        findViewById(R.id.nextCut).setVisibility(vid);
+        findViewById(R.id.nextSlides).setVisibility(vid);
+        findViewById(R.id.nextCompress).setOnClickListener(v -> openIn("compress", u));
+        findViewById(R.id.nextCut).setOnClickListener(v -> openIn("cut", u));
+        findViewById(R.id.nextStt).setOnClickListener(v -> openIn("stt", u));
+        findViewById(R.id.nextStudy).setOnClickListener(v -> openIn("study", u));
+        findViewById(R.id.nextSlides).setOnClickListener(v -> openIn("pictures", u));
+        findViewById(R.id.nextBox).setVisibility(View.VISIBLE);
+    }
 
     /** "Send to…" from the Library. */
     void openIn(String what, Uri u) {

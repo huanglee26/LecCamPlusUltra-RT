@@ -18,6 +18,14 @@ Each app's version number goes up only when that app changes.
 | Both | Changed | **One release per version.** Each version is now a single release (tag v1.9.3, and so on) with all four builds under Assets: phone light, phone Whisper, PC light, PC Whisper. No more separate "-whisper", "latest" and "windows-latest" releases. The release page starts with a short table saying which file to get |
 | Both | Changed | **Test builds first.** Before each release, a test build comes out as a pre-release (for example **v1.9.3-test**) with the same four files, to try on your devices. The real release follows once it's checked, and the test build is then removed |
 | Both | Changed | The phone and PC apps now share one version number, so both say v1.9.3 (the phone skips v1.9.2) |
+| PC | Fixed | **"The object can not be modified in this way."** Some jobs failed with this when the app's temporary storage refused the file. The job now tries again in memory by itself, and short outputs (transcripts, translations, study notes) are always made in memory. If it still fails, the error says which kind of problem it was |
+| Both | Changed | **Easier-to-read handout PDF.** What was said is now grouped into short paragraphs (a new one at a pause or every few sentences), "uh" and "um" are taken out, sentences start with a capital, and the time sits in a narrow column on the left |
+| Both | Changed | **Quick settings under Record.** Name, Subject, Quality and Sound sit right under the Record button; the rest stays under More options. On the phone they step aside while recording, so bookmarks come first |
+| Both | Added | **Next steps after a recording**: Make it smaller, Cut quiet parts, Transcript, Study notes and Slides, one tap each, right under Record |
+| Both | Changed | **Tools page in three groups**: Clean up (Compress, Edit videos), Study (Transcripts, Study notes, Slides & handouts, Search spoken text) and Extras (Sound & subtitles, Change format) |
+| Both | Changed | **Queue shows what's going on**: the Queue button reads "2 working…" or "3 waiting" instead of a bare number |
+| PC | Changed | **ffmpeg lives in its own "tools" release** on GitHub, not in every version's files, so each release has just the four app files. The app downloads it from there |
+| PC | Removed | The light PC zip (the small .zip next to the .exe). The .exe is all you need |
 
 ## v1.9.2 — 8 Dec 2026 (Windows v1.9.2)
 

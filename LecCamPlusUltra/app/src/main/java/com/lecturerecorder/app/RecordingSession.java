@@ -127,6 +127,10 @@ public final class RecordingSession {
      * Turn a session folder into finished videos and remove it. Used on Stop and for recovery.
      * Returns how many videos were saved.
      */
+    /** The newest recording saved (and whether it's sound only), for the next steps shown under the Record button. */
+    public static volatile Uri lastSaved;
+    public static volatile boolean lastSavedAudio;
+
     public static int finish(Context ctx, File dir, boolean recovered, Saved saved, Problem problem) {
         return finish(ctx, dir, recovered, saved, problem, null);
     }
@@ -170,6 +174,7 @@ public final class RecordingSession {
                 long bytes = join(ctx, g, name, chapters, s.audioOnly, got, fellBack);
                 if (bytes > 0) {
                     made++;
+                    lastSaved = got[0]; lastSavedAudio = s.audioOnly;   // for the next steps under the Record button
                     String real = Compressor.displayName(ctx, got[0]);   // a folder may add " (1)" when the name is taken
                     if (real != null && !real.isEmpty()) name = real;
                     savedNames.add(name);
