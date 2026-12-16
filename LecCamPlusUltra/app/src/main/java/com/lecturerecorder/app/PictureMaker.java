@@ -92,15 +92,27 @@ final class PictureMaker {
         // a slide is detected once it has stayed still, up to about 2 s after it appeared
         long[] from = new long[n];
         for (int i = 1; i < n; i++) from[i] = Math.max(0, times.get(i) - 2000);
-        StringBuilder[] said = new StringBuilder[n];
-        for (int i = 0; i < n; i++) said[i] = new StringBuilder();
+        // what was said under each slide, in short paragraphs (a new one at a pause, or after a few sentences), each with its time
+        List<List<Object[]>> said = new ArrayList<>();   // per slide: {start ms, StringBuilder}
+        for (int i = 0; i < n; i++) said.add(new ArrayList<>());
+        long lastEnd = -1;
         for (TranscriptActivity.Line c : cues) {
-            String t = c.text.replaceAll("\\s*\n\\s*", " ").trim();
+            String t = tidy(c.text);
             if (t.isEmpty()) continue;
             int k = 0;
             while (k + 1 < n && c.start >= from[k + 1]) k++;
-            if (said[k].length() > 0) said[k].append(' ');
-            said[k].append(t);
+            List<Object[]> ps = said.get(k);
+            Object[] cur = ps.isEmpty() ? null : ps.get(ps.size() - 1);
+            int words = cur == null ? 0 : ((StringBuilder) cur[1]).toString().split("\\s+").length;
+            String sofar = cur == null ? "" : ((StringBuilder) cur[1]).toString();
+            boolean ended = sofar.matches("(?s).*[.?!]\"?$");
+            boolean fresh = cur == null || c.start - lastEnd >= 1500 || (words >= 55 && ended) || words >= 90;
+            if (fresh || ended) t = Character.toUpperCase(t.charAt(0)) + t.substring(1);   // a sentence starts with a capital, also after an "um" was left out
+            if (fresh) {
+                cur = new Object[]{c.start, new StringBuilder(t)};
+                ps.add(cur);
+            } else ((StringBuilder) cur[1]).append(' ').append(t);
+            lastEnd = c.end;
         }
         final int PW = 612, PH = 792, M = 48;   // letter size, in points
         final float iw = PW - 2 * M;
@@ -114,7 +126,10 @@ final class PictureMaker {
         edge.setStyle(Paint.Style.STROKE);
         edge.setStrokeWidth(0.7f);
         edge.setColor(0xFFD0D0CC);
-        android.text.TextPaint body = new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG), quiet = new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
+        android.text.TextPaint body = new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG), quiet = new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG), stamp = new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
+        stamp.setTextSize(8.5f);
+        stamp.setColor(0xFFD7322B);
+        final float GUT = 34;   // the time of each paragraph sits in this margin, the text beside it
         body.setTextSize(11f);
         body.setColor(0xFF17181A);
         quiet.setTextSize(11f);
@@ -149,23 +164,31 @@ final class PictureMaker {
                 if (bm != null) { c.drawBitmap(bm, null, r, img); bm.recycle(); }
                 c.drawRect(r, edge);
                 y += ih + 10;
-                String text = said[i].length() > 0 ? said[i].toString() : "(Nothing was said while this slide was shown.)";
-                android.text.TextPaint tp = said[i].length() > 0 ? body : quiet;
-                android.text.StaticLayout sl = android.text.StaticLayout.Builder.obtain(text, 0, text.length(), tp, (int) iw).setLineSpacing(2f, 1f).build();
-                for (int L = 0; L < sl.getLineCount(); L++) {
-                    float lh = sl.getLineBottom(L) - sl.getLineTop(L);
-                    if (y + lh > PH - M) {
-                        st[2] = y;
-                        newPage.accept(true);
-                        c = (Canvas) st[1];
-                        y = (Float) st[2];
-                        c.drawText("Slide " + (i + 1) + ", continued", M, y + 9, head);
-                        y += 16;
+                List<Object[]> paras = said.get(i);
+                if (paras.isEmpty()) paras = java.util.Collections.singletonList(new Object[]{-1L, new StringBuilder("(Nothing was said while this slide was shown.)")});
+                for (Object[] para : paras) {
+                    String text = para[1].toString();
+                    long at = (Long) para[0];
+                    android.text.TextPaint tp = at >= 0 ? body : quiet;
+                    android.text.StaticLayout sl = android.text.StaticLayout.Builder.obtain(text, 0, text.length(), tp, (int) (iw - GUT)).setLineSpacing(0f, 1.32f).build();
+                    for (int L = 0; L < sl.getLineCount(); L++) {
+                        float lh = sl.getLineBottom(L) - sl.getLineTop(L);
+                        if (y + lh > PH - M) {
+                            st[2] = y;
+                            newPage.accept(true);
+                            c = (Canvas) st[1];
+                            y = (Float) st[2];
+                            c.drawText("Slide " + (i + 1) + ", continued", M, y + 9, head);
+                            y += 16;
+                        }
+                        float base = y + sl.getLineBaseline(L) - sl.getLineTop(L);
+                        if (L == 0 && at >= 0) c.drawText(clock(at), M, base, stamp);
+                        c.drawText(text, sl.getLineStart(L), sl.getLineEnd(L), M + GUT, base, tp);
+                        y += lh;
                     }
-                    c.drawText(text, sl.getLineStart(L), sl.getLineEnd(L), M, y + sl.getLineBaseline(L) - sl.getLineTop(L), tp);
-                    y += lh;
+                    y += 7;   // space between paragraphs
                 }
-                st[2] = y + 18;
+                st[2] = y + 14;
             }
             doc.finishPage((android.graphics.pdf.PdfDocument.Page) st[0]);
             try (OutputStream os = new BufferedOutputStream(new FileOutputStream(out))) { doc.writeTo(os); }
@@ -174,6 +197,14 @@ final class PictureMaker {
         }
         int pages = (Integer) st[3];
         return n + (n == 1 ? " slide, " : " slides, ") + pages + (pages == 1 ? " page" : " pages");
+    }
+
+    /** One line of speech, cleaned for reading: no line breaks, no "uh"/"um" sounds, single spaces. */
+    static String tidy(String t) {
+        t = t.replaceAll("\\s*\n\\s*", " ");
+        t = t.replaceAll("(?i)(^|[\\s,])(uh+|um+|uhm+|erm+|hmm+)(?=[\\s,.?!]|$)[,]?", "$1");
+        t = t.replaceAll("\\s{2,}", " ").replaceAll("\\s+([,.?!])", "$1");
+        return t.replaceAll(",+([.?!])", "$1").replaceAll("([.?!])[.,]+", "$1").replaceAll(",{2,}", ",").replaceAll("^[,.]\\s*", "").trim();
     }
 
     private static void keep(Bitmap b, long ms, List<byte[]> jpgs, List<int[]> sizes, List<Long> times) {

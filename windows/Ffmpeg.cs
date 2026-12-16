@@ -16,7 +16,7 @@ namespace LectureCam
     /// <summary>
     /// The ffmpeg engine (Settings › Speed): Compress and Stitch with ffmpeg and the graphics card's H.264 encoder
     /// (NVIDIA, AMD, Intel, or Windows' own), several times faster than the page's own engine.
-    /// ffmpeg is an LGPL build (BtbN/FFmpeg-Builds) that GitHub puts in each release as ffmpeg-windows.zip;
+    /// ffmpeg is an LGPL build (BtbN/FFmpeg-Builds) that GitHub keeps in the "tools" release as ffmpeg-windows.zip;
     /// it's downloaded once, on request, into the app's data folder. Files are passed as File objects
     /// (postMessageWithAdditionalObjects), so ffmpeg reads them where they are; a file without a path on disk
     /// (the page's own storage) is answered with "nopath", and the page does the job itself.
@@ -121,16 +121,11 @@ namespace LectureCam
                 string url = null, tag = ""; long size = 0;
                 using (var http = UpdHttp(TimeSpan.FromSeconds(30)))
                 {
-                    var rels = js.DeserializeObject(http.GetStringAsync("https://api.github.com/repos/" + UpdRepo + "/releases?per_page=15").Result) as object[];
-                    foreach (object ro in rels ?? new object[0])
-                    {
-                        var r = Obj(ro);
-                        if (r == null || Str(r, "draft") == "True" || (Str(r, "prerelease") == "True" && !test)) continue;
-                        if (!(r.TryGetValue("assets", out object ao) && ao is object[] assets)) continue;
+                    // ffmpeg lives in the "tools" release (not in each version's release)
+                    var r = Obj(js.DeserializeObject(http.GetStringAsync("https://api.github.com/repos/" + UpdRepo + "/releases/tags/tools").Result));
+                    if (r != null && r.TryGetValue("assets", out object ao) && ao is object[] assets)
                         foreach (object a in assets)
-                            if (Str(Obj(a), "name") == "ffmpeg-windows.zip") { url = Str(Obj(a), "browser_download_url"); long.TryParse(Str(Obj(a), "size"), out size); tag = Str(r, "tag_name"); break; }
-                        if (url != null) break;
-                    }
+                            if (Str(Obj(a), "name") == "ffmpeg-windows.zip") { url = Str(Obj(a), "browser_download_url"); long.TryParse(Str(Obj(a), "size"), out size); tag = "tools"; break; }
                 }
                 if (url == null) throw new Exception("no release has ffmpeg yet");
                 using (var http = UpdHttp(Timeout.InfiniteTimeSpan))

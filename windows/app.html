@@ -1713,7 +1713,7 @@ const AAC_RATES=[96000,88200,64000,48000,44100,32000,24000,22050,16000,12000,110
 function makeAsc(rate,ch){const fi=AAC_RATES.indexOf(rate);return Uint8Array.of(2<<3|(fi>>1),(fi&1)<<7|ch<<3)}
 function parseAsc(a){let aot=a[0]>>3,fi=((a[0]&7)<<1)|(a[1]>>7),rate,ch;if(fi===15){rate=((a[1]&0x7f)<<17)|(a[2]<<9)|(a[3]<<1)|(a[4]>>7);ch=(a[4]>>3)&15}else{rate=AAC_RATES[fi];ch=(a[1]>>3)&15}return{aot,rate,ch:ch||2}}
 
-function memSink(){const parts=[];return{write(d){parts.push(d)},writeAt(pos,d){let k=0;for(const p of parts){if(pos>=k&&pos+d.length<=k+p.length){p.set(d,pos-k);return}k+=p.length}},close(){return new Blob(parts,{type:'video/mp4'})}}}
+function memSink(type){const parts=[];return{write(d){parts.push(d)},writeAt(pos,d){let k=0;for(const p of parts){if(pos>=k&&pos+d.length<=k+p.length){p.set(d,pos-k);return}k+=p.length}},close(){return new Blob(parts,{type:type||'video/mp4'})}}}
 /** Writes to a file. Writes are queued without waiting, so any failure (e.g. a full disk) is remembered and reported by close();
     after a cancel, the queued writes fail quietly. */
 /** A promise whose failure is reported where it is awaited later, not as an unhandled error now. */
@@ -3196,6 +3196,10 @@ async function slideChapters(j,sink,prog){
 }
 /** Lecture handout: one PDF with each slide followed by what was said while it was on screen.
  *  The words come from a chosen subtitle file, a transcript of the video already in the Library, or a new transcript. */
+/** One line of speech, cleaned for reading: no line breaks, no "uh"/"um" sounds, single spaces. */
+function tidySpeech(t){
+  t=String(t||'').replace(/\s*\n\s*/g,' ').replace(/(^|[\s,])(uh+|um+|uhm+|erm+|hmm+)(?=[\s,.?!]|$),?/gi,'$1');
+  return t.replace(/\s{2,}/g,' ').replace(/\s+([,.?!])/g,'$1').replace(/,+([.?!])/g,'$1').replace(/([.?!])[.,]+/g,'$1').replace(/,{2,}/g,',').replace(/^[,.]\s*/,'').trim()}
 async function lectureHandout(j,prog){
   const notes=[];let cues=null,made=false;
   if(j.srtText){cues=txv.parse(j.srtText);notes.push('words from '+j.srtName)}
@@ -3214,26 +3218,36 @@ async function lectureHandout(j,prog){
   const slides=await slidePages({...j,mode:'slides'},p=>prog((made?0.7:0)+p*(made?0.25:0.95)));
   // a slide is detected once it has stayed still, up to about 2 s after it appeared
   const from=slides.map((p,i)=>i?Math.max(0,p.ts/1000-2000):0),said=slides.map(()=>[]);
-  for(const c of cues){if(!c.text.trim())continue;let k=0;while(k+1<from.length&&c.s>=from[k+1])k++;said[k].push(c.text.replace(/\s*\n\s*/g,' ').trim())}
+  // what was said under each slide, in short paragraphs (a new one at a pause, or after a few sentences), each with its time
+  let lastEnd=-1;
+  for(const c of cues){const t=tidySpeech(c.text);if(!t)continue;let k=0;while(k+1<from.length&&c.s>=from[k+1])k++;
+    const ps=said[k],cur=ps[ps.length-1],words=cur?cur.text.split(/\s+/).length:0;
+    const cap=x=>x.charAt(0).toUpperCase()+x.slice(1);   // a sentence starts with a capital, also after an "um" was left out
+    if(!cur||c.s-lastEnd>=1500||(words>=55&&/[.?!]["”]?$/.test(cur.text))||words>=90)ps.push({at:c.s,text:cap(t)});else cur.text+=' '+(/[.?!]["”]?$/.test(cur.text)?cap(t):t);
+    lastEnd=c.e}
   // letter-size pages at 150 dpi
-  const PW=1275,PH=1650,M=90,LH=34,font='26px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif',head='600 22px "Segoe UI",system-ui,sans-serif';
+  const PW=1275,PH=1650,M=90,LH=36,GUT=72,font='26px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif',head='600 22px "Segoe UI",system-ui,sans-serif';
   const out=[];let cv=null,cx=null,y=0;
   const page=async()=>{if(cv)out.push({blob:await cv.convertToBlob({type:'image/jpeg',quality:0.85}),w:PW,h:PH});
     cv=new OffscreenCanvas(PW,PH);cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,PW,PH);cx.textBaseline='top';
     cx.font=head;cx.fillStyle='#8a8d92';cx.fillText(baseName(j.file.name),M,M/2-11);cx.textAlign='right';cx.fillText('Page '+(out.length+1),PW-M,M/2-11);cx.textAlign='left';y=M};
-  const wrap=t=>{cx.font=font;const lines=[];let cur='';for(const w of t.split(/\s+/)){const n=cur?cur+' '+w:w;if(cx.measureText(n).width>PW-2*M&&cur){lines.push(cur);cur=w}else cur=n}if(cur)lines.push(cur);return lines};
-  await page();
+  const wrap=t=>{cx.font=font;const lines=[];let cur='';for(const w of t.split(/\s+/)){const n=cur?cur+' '+w:w;if(cx.measureText(n).width>PW-2*M-GUT&&cur){lines.push(cur);cur=w}else cur=n}if(cur)lines.push(cur);return lines};
+  await page();const lines=[];
   for(let i=0;i<slides.length;i++){
     if(j.cancel)throw new Error('cancelled');
     const sl=slides[i],img=await createImageBitmap(sl.blob),iw=PW-2*M,ih=Math.min(Math.round(iw*sl.h/sl.w),Math.round(PH*0.5)),dw=Math.round(ih*sl.w/sl.h);
     if(y+40+ih>PH-M&&y>M)await page();
     cx.font=head;cx.fillStyle='#d7322b';cx.fillText(`Slide ${i+1}  ·  ${hms(sl.ts)}`,M,y);y+=36;
     cx.drawImage(img,M+(iw-dw)/2,y,dw,ih);cx.strokeStyle='#d0d0cc';cx.lineWidth=2;cx.strokeRect(M+(iw-dw)/2,y,dw,ih);y+=ih+22;img.close();
-    const text=said[i].join(' ');cx.fillStyle=text?'#17181a':'#8a8d92';
-    for(const line of text?wrap(text):['(Nothing was said while this slide was shown.)']){
-      if(y+LH>PH-M){await page();cx.font=head;cx.fillStyle='#8a8d92';cx.fillText(`Slide ${i+1}, continued`,M,y);y+=36;cx.fillStyle='#17181a'}
-      cx.font=font;cx.fillText(line,M,y);y+=LH}
-    y+=40;
+    const paras=said[i].length?said[i]:[{at:-1,text:'(Nothing was said while this slide was shown.)'}];
+    for(const p of paras){
+      wrap(p.text).forEach((line,L)=>{lines.push([line,L===0?p.at:null,p.at<0])});lines.push(null)}   // null: space between paragraphs
+    for(const ln of lines.splice(0)){
+      if(!ln){y+=14;continue}
+      if(y+LH>PH-M){await page();cx.font=head;cx.fillStyle='#8a8d92';cx.fillText(`Slide ${i+1}, continued`,M,y);y+=36}
+      if(ln[1]!=null&&ln[1]>=0){cx.font='600 19px "Segoe UI",system-ui,sans-serif';cx.fillStyle='#d7322b';cx.fillText(hms(ln[1]*1000),M,y+5)}
+      cx.font=font;cx.fillStyle=ln[2]?'#8a8d92':'#17181a';cx.fillText(ln[0],M+GUT,y);y+=LH}
+    y+=26;
   }
   await page();
   prog(1);notes.unshift(slides.length+(slides.length===1?' slide, ':' slides, ')+out.length+(out.length===1?' page':' pages'));
@@ -3870,14 +3884,16 @@ const qAlone=j=>j.kind==='stt'||j.kind==='translate'||j.kind==='study'||(j.kind=
 const KIND_ICON={compress:'⇣',edit:'✂',audio:'♪',midi:'♫',convert:'⇄',pics:'▦',stt:'✎'};
 function addJobs(list){for(const j of list){if(!j.named){j.named=true;const src=j.file||(j.spec&&j.spec.clips&&j.spec.clips[0]&&j.spec.clips[0].file);if(src)j.outName=tplOutName(j.outName,baseName(src.name))}j.id=++qid;j.state='queued';j.progress=0;j.cancel=false;Q.push(j)}renderQ();updateBadge();runQ()}
 const qNames=new Set();   // names being written right now (jobs run side by side)
-async function openOut(name){
+/** Jobs whose result is a small text file: made in memory, not in the browser's own storage (fewer things that can go wrong). */
+const smallOut=j=>!!j&&(j.kind==='stt'||j.kind==='translate'||j.kind==='study');
+async function openOut(name,j){
   if(outDir)try{
     const dir=await subDir(catFor(name));
     let nm=name,k=2;for(;;){if(!qNames.has(nm)){try{await dir.getFileHandle(nm)}catch(e){if(!qNames.has(nm))break}}nm=name.replace(/(\.\w+)$/,` ${k++}$1`)}
     qNames.add(nm);setTimeout(()=>qNames.delete(nm),5000);
     const h=await dir.getFileHandle(nm,{create:true}),w=await h.createWritable();return{sink:fileSink(w),w,h,dir,where:'folder',name:nm};
   }catch(e){var dirMissing=`couldn't write to “${outDir.name}” (drive unplugged or folder removed?), so this one waits here with a Save button`}
-  const fb=await openOutDefault(name);if(dirMissing)fb.note=dirMissing;return fb;
+  const fb=j&&(smallOut(j)||j.memRetry)?{sink:memSink(/\.(txt|srt|vtt|html?)$/i.test(name)?'text/plain;charset=utf-8':/\.(mp3|m4a|wav|ogg)$/i.test(name)?'audio/mpeg':'video/mp4'),where:'mem',name}:await openOutDefault(name);if(dirMissing)fb.note=dirMissing;return fb;
 }
 async function openOutDefault(name){
   try{const root=await navigator.storage.getDirectory(),tmp='job-'+Date.now()+'-'+Math.random().toString(36).slice(2),h=await root.getFileHandle(tmp,{create:true}),w=await h.createWritable();return{sink:fileSink(w),w,h,where:'temp',name,tmp,root}}catch(e){}
@@ -3904,7 +3920,7 @@ async function runJob(j){
       if(ff){j.size=ff.size;j.notes=ff.notes;j.dims=ff.dims||'';j.where='main';j.path=ff.path;j.saved=true;j.savedName=j.outName=baseOf(ff.path);
         j.url='https://files.lecturecam.example/'+ff.rel.split('/').map(encodeURIComponent).join('/');
         j.state='done';j.progress=100;j.secs=(performance.now()-j.t0)/1000;if(j.after)try{await j.after(true)}catch(_){}return}
-      o=await openOut(j.outName);
+      o=await openOut(j.outName,j);
       let r;
       if(j.kind==='compress'&&(j.opt.speed>1||j.opt.denoise||j.opt.level)){   // speed and sound clean-up go through the editor engine
         const o2=j.opt;r=await renderEdit({clips:[{file:j.file,ranges:[[0,Infinity]]}],quality:o2.quality==='target'?'balanced':o2.quality,targetMB:o2.target||0,res:o2.res,fps:o2.fps,
@@ -3970,7 +3986,7 @@ async function runJob(j){
       }
       else r=await renderEdit(j.spec,o.sink,j,prog);
       if(j.kind==='compress'&&r.blob===undefined)r.blob=null;
-      j.size=r.size;j.notes=(r.notes||[]).concat(o.note?[o.note]:[]);j.dims=r.W?r.W+'×'+r.H:'';j.savedName=o.name;j.where=o.where;j.dir=o.dir;
+      j.size=r.size;j.notes=(r.notes||[]).concat(o.note?[o.note]:[]).concat(j.memRetry?["made in memory, because the app's temporary storage refused the file"]:[]);j.dims=r.W?r.W+'×'+r.H:'';j.savedName=o.name;j.where=o.where;j.dir=o.dir;
       if(r.blob)j.result=r.blob;else if(o.where==='temp')j.result=await o.h.getFile();else if(o.where==='folder')j.handle=o.h;
       if(j.result)j.url=URL.createObjectURL(j.result);
       j.state='done';j.progress=100;j.secs=(performance.now()-j.t0)/1000;
@@ -3981,7 +3997,11 @@ async function runJob(j){
       if(o&&o.w)try{await o.w.abort()}catch(_){}
       if(o&&o.where==='folder')try{await o.dir.removeEntry(o.name)}catch(_){}
       if(o&&o.where==='temp')try{await o.root.removeEntry(o.tmp)}catch(_){}
-      j.state=j.cancel||e.message==='cancelled'?'cancelled':'failed';j.error=e.message||String(e);j.errStack=e&&e.stack?String(e.stack).slice(0,1500):'';
+      // the browser's own storage refused the file ("The object can not be modified in this way" and the like):
+      // once more, in memory (a transcript carries on where it got to, so it doesn't start over)
+      if(!j.cancel&&!j.memRetry&&o&&o.where==='temp'&&/InvalidModification|NoModificationAllowed|InvalidState|NotReadable|QuotaExceeded/.test(e&&e.name||'')){
+        j.memRetry=true;j.progress=0;pageErrors&&pageErrors.push('temporary storage refused a file: '+e.name+': '+e.message);return runJob(j)}
+      j.state=j.cancel||e.message==='cancelled'?'cancelled':'failed';j.error=(e&&e.name&&e.name!=='Error'&&!/cancelled/.test(e.message)?e.name+': ':'')+(e.message||String(e));j.errStack=e&&e.stack?String(e.stack).slice(0,1500):'';
       if(j.after)try{await j.after(false)}catch(_){}
     }
 }

@@ -94,5 +94,21 @@ jobs:
         run: |
           V="$(bash .github/version.sh)"
           cp LectureCamPlus.exe "LectureCamPlusUltra-$V-windows.exe"
-          cp LectureCamPlus-windows.zip "LectureCamPlusUltra-$V-windows.zip"
-          bash .github/publish.sh windows "LectureCamPlusUltra-$V-windows.exe" "LectureCamPlusUltra-$V-windows.zip" ffmpeg-windows.zip
+          bash .github/publish.sh windows "LectureCamPlusUltra-$V-windows.exe"
+
+      - name: Keep ffmpeg in the "tools" release (one place, not in every version's release)
+        if: github.ref == 'refs/heads/main' || endsWith(github.ref, '-dev')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view tools > /dev/null 2>&1 || gh release create tools --title "Tools for the PC app (not an app version)" --latest=false \
+            --notes "Files the Windows app downloads by itself when you turn something on. You don't need to download anything here. ffmpeg-windows.zip: ffmpeg (an LGPL build by BtbN/FFmpeg-Builds, https://github.com/BtbN/FFmpeg-Builds) for Settings › Speed › Use ffmpeg." \
+            --target "$GITHUB_SHA" || true
+          NEW="$(cat ffpack/version.txt)"
+          OLD="$(gh release download tools -p ffmpeg-version.txt -O - 2>/dev/null || true)"
+          if [ "$NEW" != "$OLD" ]; then
+            cp ffpack/version.txt ffmpeg-version.txt
+            gh release upload tools ffmpeg-windows.zip ffmpeg-version.txt --clobber
+            echo "ffmpeg in the tools release: $NEW (was: ${OLD:-none})"
+          else echo "ffmpeg in the tools release is already $NEW"; fi
